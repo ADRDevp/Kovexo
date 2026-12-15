@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+ml-service/.venv/
+ml-service/**/__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/

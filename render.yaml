@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: kovexo-ml-service
+    runtime: docker
+    dockerfilePath: ./ml-service/Dockerfile
+    dockerContext: ./ml-service
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ML_MODEL_VERSION
+        value: '2.0.0'
+      - key: ML_DEFAULT_TOP_K
+        value: '6'
+
+  - type: web
+    name: kovexo-core-api
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: npm ci && npm run prisma:generate --workspace=@kovexo/server && npm run build
+    startCommand: npx prisma migrate deploy --schema=server/prisma/schema.prisma && node server/dist/src/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false # e.g. https://kovexo.vercel.app
+      - key: ML_SERVICE_URL
+        sync: false # e.g. https://kovexo-ml-service.onrender.com
