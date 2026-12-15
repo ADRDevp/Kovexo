@@ -19,7 +19,7 @@ services:
     runtime: node
     plan: free
     healthCheckPath: /health
-    buildCommand: npm ci && npm run prisma:generate --workspace=@kovexo/server && npm run build
+    buildCommand: npm install --include=dev && npm run prisma:generate --workspace=@kovexo/server && npm run build --workspace=@kovexo/shared && npm run build --workspace=@kovexo/server
     startCommand: npx prisma migrate deploy --schema=server/prisma/schema.prisma && node server/dist/src/index.js
     envVars:
       - key: NODE_ENV
