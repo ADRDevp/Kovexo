@@ -580,8 +580,8 @@ async function main(): Promise<void> {
           userId: customer.id,
           status: pickRandom(orderStatuses, rng),
           totalCents,
-          stripeSessionId: `cs_seed_${idx + 1}_${o + 1}_${Math.floor(rng() * 100000)}`,
-          stripePaymentIntentId: `pi_seed_${idx + 1}_${o + 1}_${Math.floor(rng() * 100000)}`,
+          paymentSessionId: `pp_seed_${idx + 1}_${o + 1}_${Math.floor(rng() * 100000)}`,
+          paymentCaptureId: `cap_seed_${idx + 1}_${o + 1}_${Math.floor(rng() * 100000)}`,
           createdAt: orderDate,
           items: {
             create: lineItems,

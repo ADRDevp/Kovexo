@@ -70,13 +70,13 @@ model Product {
 }
 
 model Order {
-  id                    String      @id @default(cuid())
-  userId                String
-  status                OrderStatus @default(PENDING)
-  totalCents            Int
-  stripeSessionId       String?     @unique
-  stripePaymentIntentId String?
-  createdAt             DateTime    @default(now())
+  id               String      @id @default(cuid())
+  userId           String
+  status           OrderStatus @default(PENDING)
+  totalCents       Int
+  paymentSessionId String?     @unique
+  paymentCaptureId String?
+  createdAt        DateTime    @default(now())
 
   user                  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   items                 OrderItem[]

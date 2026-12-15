@@ -61,8 +61,8 @@ export function toOrderDTO(order: OrderWithItems): OrderDTO {
     userId: order.userId,
     status: order.status,
     totalCents: order.totalCents,
-    stripeSessionId: order.stripeSessionId,
-    stripePaymentIntentId: order.stripePaymentIntentId,
+    paymentSessionId: order.paymentSessionId,
+    paymentCaptureId: order.paymentCaptureId,
     items: order.items.map(toOrderItemDTO),
     createdAt: order.createdAt.toISOString(),
   };

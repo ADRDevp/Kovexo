@@ -1,30 +1,26 @@
 import { OrderStatus, UserEventType } from '@prisma/client';
 import { EVENT_WEIGHTS, type OrderDTO } from '@kovexo/shared';
-import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
-import { stripe } from '../lib/stripe.js';
-import { clearCart, getCart } from './cart.service.js';
 import { AppError } from '../utils/errors.js';
 import { toOrderDTO } from '../utils/mappers.js';
+import { clearCart, getCart } from './cart.service.js';
+import { capturePayPalOrder, createPayPalOrder, isPayPalConfigured } from './paypal.service.js';
 
-export interface CheckoutSessionResult {
-  orderId: string;
-  sessionId: string;
-  url: string;
-  simulated: boolean;
-}
+export type CheckoutSessionResult =
+  | {
+      mode: 'paypal';
+      checkoutUrl: string;
+      orderId: string;
+      paypalOrderId: string;
+    }
+  | {
+      mode: 'demo';
+      orderId: string;
+    };
 
 export interface FulfillOrderResult {
   alreadyPaid: boolean;
   order: OrderDTO;
-}
-
-export function isPlaceholderStripeKey(): boolean {
-  return (
-    env.STRIPE_SECRET_KEY === 'sk_test_placeholder' ||
-    env.STRIPE_SECRET_KEY === 'sk_test_replace_me' ||
-    env.STRIPE_SECRET_KEY.includes('placeholder')
-  );
 }
 
 export async function createCheckoutSession(userId: string): Promise<CheckoutSessionResult> {
@@ -42,8 +38,6 @@ export async function createCheckoutSession(userId: string): Promise<CheckoutSes
   const orderItemsInput: Array<{
     productId: string;
     name: string;
-    description: string;
-    imageUrl: string;
     quantity: number;
     unitPriceCents: number;
   }> = [];
@@ -67,8 +61,6 @@ export async function createCheckoutSession(userId: string): Promise<CheckoutSes
     orderItemsInput.push({
       productId: product.id,
       name: product.name,
-      description: product.description,
-      imageUrl: product.imageUrl,
       quantity: item.quantity,
       unitPriceCents: product.priceCents,
     });
@@ -94,63 +86,82 @@ export async function createCheckoutSession(userId: string): Promise<CheckoutSes
     },
   });
 
-  if (isPlaceholderStripeKey()) {
-    const simulatedSessionId = `cs_sim_${pendingOrder.id}`;
+  if (isPayPalConfigured()) {
+    const { paypalOrderId, approveUrl } = await createPayPalOrder(
+      pendingOrder.id,
+      totalCents,
+      orderItemsInput,
+    );
+
     await prisma.order.update({
       where: { id: pendingOrder.id },
-      data: { stripeSessionId: simulatedSessionId },
+      data: { paymentSessionId: paypalOrderId },
     });
+
     return {
+      mode: 'paypal',
+      checkoutUrl: approveUrl,
       orderId: pendingOrder.id,
-      sessionId: simulatedSessionId,
-      url: `${env.CLIENT_ORIGIN}/checkout/success?session_id=${simulatedSessionId}`,
-      simulated: true,
+      paypalOrderId,
     };
-  }
-
-  const session = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    payment_method_types: ['card'],
-    line_items: orderItemsInput.map((item) => ({
-      price_data: {
-        currency: 'eur',
-        unit_amount: item.unitPriceCents,
-        product_data: {
-          name: item.name,
-          description: item.description.slice(0, 200),
-          images: [item.imageUrl],
-        },
-      },
-      quantity: item.quantity,
-    })),
-    metadata: {
-      orderId: pendingOrder.id,
-      userId,
-    },
-    success_url: `${env.CLIENT_ORIGIN}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${env.CLIENT_ORIGIN}/cart`,
-  });
-
-  if (!session.url) {
-    throw new AppError(502, 'STRIPE_SESSION_ERROR', 'Stripe did not return a checkout URL');
   }
 
   await prisma.order.update({
     where: { id: pendingOrder.id },
-    data: { stripeSessionId: session.id },
+    data: { paymentSessionId: `demo_${pendingOrder.id}` },
   });
 
   return {
+    mode: 'demo',
     orderId: pendingOrder.id,
-    sessionId: session.id,
-    url: session.url,
-    simulated: false,
   };
+}
+
+export async function captureCheckoutByPayPalToken(params: {
+  token: string;
+  requesterId: string;
+  isAdmin: boolean;
+}): Promise<FulfillOrderResult> {
+  const existingOrder = await prisma.order.findUnique({
+    where: { paymentSessionId: params.token },
+    include: {
+      items: {
+        include: {
+          product: { include: { category: true } },
+        },
+      },
+    },
+  });
+
+  if (!existingOrder) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Order for PayPal token was not found');
+  }
+
+  if (existingOrder.userId !== params.requesterId && !params.isAdmin) {
+    throw new AppError(403, 'FORBIDDEN', 'You cannot capture another user order');
+  }
+
+  if (
+    existingOrder.status === OrderStatus.PAID ||
+    existingOrder.status === OrderStatus.SHIPPED ||
+    existingOrder.status === OrderStatus.DELIVERED
+  ) {
+    return {
+      alreadyPaid: true,
+      order: toOrderDTO(existingOrder),
+    };
+  }
+
+  const capture = await capturePayPalOrder(params.token);
+  return fulfillOrderPayment({
+    orderId: existingOrder.id,
+    paymentCaptureId: capture.captureId ?? `paypal_cap_${params.token}`,
+  });
 }
 
 export async function fulfillOrderPayment(params: {
   orderId: string;
-  stripePaymentIntentId?: string | null;
+  paymentCaptureId?: string | null;
 }): Promise<FulfillOrderResult> {
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
@@ -207,8 +218,8 @@ export async function fulfillOrderPayment(params: {
       where: { id: order.id },
       data: {
         status: OrderStatus.PAID,
-        stripePaymentIntentId:
-          params.stripePaymentIntentId ?? order.stripePaymentIntentId ?? `pi_sim_${order.id}`,
+        paymentCaptureId:
+          params.paymentCaptureId ?? order.paymentCaptureId ?? `demo_cap_${order.id}`,
       },
       include: {
         items: {

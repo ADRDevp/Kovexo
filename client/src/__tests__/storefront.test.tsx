@@ -119,8 +119,8 @@ const SAMPLE_ORDERS: OrderDTO[] = [
     userId: 'usr_1',
     status: 'PAID',
     totalCents: 24900,
-    stripeSessionId: 'cs_test_1',
-    stripePaymentIntentId: 'pi_test_1',
+    paymentSessionId: 'PAYPAL_ORDER_1',
+    paymentCaptureId: 'PAYPAL_CAP_1',
     items: [
       {
         id: 'oi_1',
@@ -309,5 +309,47 @@ describe('Kovexo Storefront, Cart & Admin UI', () => {
     expect(await screen.findByText('60.42%')).toBeInTheDocument();
     expect(await screen.findByText('9.45 ms')).toBeInTheDocument();
     expect(await screen.findByText('370')).toBeInTheDocument();
+  });
+
+  it('captures PayPal order automatically on CheckoutSuccessPage when ?token is present', async () => {
+    window.localStorage.setItem('kovexo_access_token', 'fake-customer-jwt');
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = init?.method ?? 'GET';
+
+      if (url.includes('/api/auth/me')) {
+        return jsonResponse({
+          user: {
+            id: 'usr_1',
+            email: 'customer1@kovexo.dev',
+            name: 'Lucía Mendoza',
+            role: 'CUSTOMER',
+            createdAt: '2026-12-15T10:00:00.000Z',
+          },
+        });
+      }
+      if (url.includes('/api/checkout/capture') && method === 'POST') {
+        return jsonResponse({
+          alreadyPaid: false,
+          order: SAMPLE_ORDERS[0],
+        });
+      }
+      if (url.includes('/api/cart')) {
+        return jsonResponse({ items: [], totalItems: 0, subtotalCents: 0 });
+      }
+      return jsonResponse({});
+    });
+
+    renderApp('/checkout/success?token=PAYPAL_ORDER_1');
+
+    expect(await screen.findByText('¡Pedido confirmado con éxito!')).toBeInTheDocument();
+    expect(await screen.findByText('PAYPAL_CAP_1')).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(
+        ([callUrl, opts]) =>
+          String(callUrl).includes('/api/checkout/capture') && opts?.method === 'POST',
+      ),
+    ).toBe(true);
   });
 });

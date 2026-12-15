@@ -19,8 +19,8 @@ export const OrderDTOSchema = z.object({
   userId: z.string().min(1),
   status: OrderStatusSchema,
   totalCents: z.number().int().nonnegative(),
-  stripeSessionId: z.string().nullable(),
-  stripePaymentIntentId: z.string().nullable(),
+  paymentSessionId: z.string().nullable(),
+  paymentCaptureId: z.string().nullable(),
   items: z.array(OrderItemDTOSchema),
   createdAt: z.string().datetime(),
 });

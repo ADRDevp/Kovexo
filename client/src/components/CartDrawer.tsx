@@ -7,12 +7,13 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { ApiError, checkoutApi, type CheckoutSessionResponse } from '../lib/api';
+import { ApiError, checkoutApi } from '../lib/api';
 import { formatPriceCents } from '../utils/format';
 
 export function CartDrawer(): JSX.Element | null {
@@ -32,13 +33,13 @@ export function CartDrawer(): JSX.Element | null {
   const navigate = useNavigate();
 
   const [checkingOut, setCheckingOut] = useState(false);
-  const [confirmingSim, setConfirmingSim] = useState(false);
+  const [confirmingDemo, setConfirmingDemo] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [simulatedSession, setSimulatedSession] = useState<CheckoutSessionResponse | null>(null);
+  const [pendingDemoOrderId, setPendingDemoOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
-      setSimulatedSession(null);
+      setPendingDemoOrderId(null);
       setCheckoutError(null);
       return;
     }
@@ -69,11 +70,11 @@ export function CartDrawer(): JSX.Element | null {
     setCheckingOut(true);
     try {
       const session = await checkoutApi.createSession();
-      if (!session.simulated && session.url) {
-        window.location.assign(session.url);
+      if (session.mode === 'paypal') {
+        window.location.assign(session.checkoutUrl);
         return;
       }
-      setSimulatedSession(session);
+      setPendingDemoOrderId(session.orderId);
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.message : 'No se pudo iniciar la sesión de checkout';
@@ -83,22 +84,45 @@ export function CartDrawer(): JSX.Element | null {
     }
   };
 
-  const handleConfirmSimulatedPayment = async (): Promise<void> => {
-    if (!simulatedSession) return;
-    setConfirmingSim(true);
+  const handleQuickDemoCheckout = async (): Promise<void> => {
     setCheckoutError(null);
+    clearError();
+
+    if (!user) {
+      closeCart();
+      navigate('/login?redirect=/');
+      return;
+    }
+
+    setConfirmingDemo(true);
     try {
-      const result = await checkoutApi.simulateSuccess({ orderId: simulatedSession.orderId });
+      const session = await checkoutApi.createSession();
+      const confirmed = await checkoutApi.demoConfirm(session.orderId);
       await refreshCart();
       closeCart();
-      navigate(
-        `/checkout/success?orderId=${encodeURIComponent(result.order.id)}&session_id=${encodeURIComponent(simulatedSession.sessionId)}`,
-      );
+      navigate(`/checkout/success?orderId=${encodeURIComponent(confirmed.order.id)}&mode=demo`);
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'No se pudo confirmar el pago simulado';
+      const msg = err instanceof ApiError ? err.message : 'No se pudo completar el pago demo';
       setCheckoutError(msg);
     } finally {
-      setConfirmingSim(false);
+      setConfirmingDemo(false);
+    }
+  };
+
+  const handleConfirmPendingDemo = async (): Promise<void> => {
+    if (!pendingDemoOrderId) return;
+    setConfirmingDemo(true);
+    setCheckoutError(null);
+    try {
+      const confirmed = await checkoutApi.demoConfirm(pendingDemoOrderId);
+      await refreshCart();
+      closeCart();
+      navigate(`/checkout/success?orderId=${encodeURIComponent(confirmed.order.id)}&mode=demo`);
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'No se pudo confirmar el pago demo';
+      setCheckoutError(msg);
+    } finally {
+      setConfirmingDemo(false);
     }
   };
 
@@ -251,29 +275,29 @@ export function CartDrawer(): JSX.Element | null {
               </span>
             </div>
 
-            {simulatedSession ? (
+            {pendingDemoOrderId ? (
               <div className="mt-4 space-y-3 rounded-xl border border-kovexo-cyan/40 bg-kovexo-cyan/10 p-3.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-kovexo-cyan">
                   <CheckCircle2 className="h-4 w-4" />
-                  Modo Simulación Stripe (Desarrollo Local)
+                  Checkout Demo Integrado (PayPal Sandbox Fallback)
                 </div>
                 <p className="text-xs text-slate-300">
-                  Orden <code className="text-white">{simulatedSession.orderId.slice(0, 12)}…</code>{' '}
-                  creada en estado <strong>PENDING</strong>. Confirma para simular el webhook de
-                  pago exitoso y descontar stock atómicamente.
+                  Orden <code className="text-white">{pendingDemoOrderId.slice(0, 12)}…</code>{' '}
+                  creada en estado <strong>PENDING</strong>. Confirma para ejecutar el flujo
+                  idempotente de pago, descuento de stock y telemetría ML.
                 </p>
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    disabled={confirmingSim}
-                    onClick={() => void handleConfirmSimulatedPayment()}
+                    disabled={confirmingDemo}
+                    onClick={() => void handleConfirmPendingDemo()}
                     className="flex-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
                   >
-                    {confirmingSim ? 'Confirmando pago...' : 'Confirmar Pago Simulado'}
+                    {confirmingDemo ? 'Confirmando pago...' : 'Confirmar Pago Demo'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSimulatedSession(null)}
+                    onClick={() => setPendingDemoOrderId(null)}
                     className="rounded-lg border border-kovexo-border px-3 py-2 text-xs text-slate-300 hover:text-white"
                   >
                     Cancelar
@@ -284,17 +308,30 @@ export function CartDrawer(): JSX.Element | null {
               <div className="mt-4 space-y-2.5">
                 <button
                   type="button"
-                  disabled={checkingOut || isUpdating}
+                  disabled={checkingOut || confirmingDemo || isUpdating}
                   onClick={() => void handleCheckout()}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-kovexo-indigo px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
                 >
                   <CreditCard className="h-4 w-4" />
                   {checkingOut
-                    ? 'Preparando checkout...'
+                    ? 'Conectando pasarela...'
                     : user
                       ? 'Finalizar Compra'
                       : 'Inicia sesión para comprar'}
                 </button>
+
+                {user && (
+                  <button
+                    type="button"
+                    disabled={checkingOut || confirmingDemo || isUpdating}
+                    onClick={() => void handleQuickDemoCheckout()}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-kovexo-cyan/50 hover:text-kovexo-cyan disabled:opacity-50"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {confirmingDemo ? 'Confirmando demo...' : 'Simular Pago Demo'}
+                  </button>
+                )}
+
                 <button
                   type="button"
                   disabled={isUpdating}

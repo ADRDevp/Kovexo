@@ -149,14 +149,19 @@ export interface ProductListParams {
   onlyActive?: boolean;
 }
 
-export interface CheckoutSessionResponse {
-  orderId: string;
-  sessionId: string;
-  url: string;
-  simulated: boolean;
-}
+export type CheckoutSessionResponse =
+  | {
+      mode: 'paypal';
+      checkoutUrl: string;
+      orderId: string;
+      paypalOrderId?: string;
+    }
+  | {
+      mode: 'demo';
+      orderId: string;
+    };
 
-export interface SimulateSuccessResponse {
+export interface CheckoutConfirmResponse {
   alreadyPaid: boolean;
   order: OrderDTO;
 }
@@ -260,13 +265,15 @@ export const eventsApi = {
 export const checkoutApi = {
   createSession: (): Promise<CheckoutSessionResponse> =>
     apiRequest<CheckoutSessionResponse>('/api/checkout/session', { method: 'POST', body: {} }),
-  simulateSuccess: (payload: {
-    orderId?: string;
-    sessionId?: string;
-  }): Promise<SimulateSuccessResponse> =>
-    apiRequest<SimulateSuccessResponse>('/api/checkout/simulate-success', {
+  capturePayPal: (token: string): Promise<CheckoutConfirmResponse> =>
+    apiRequest<CheckoutConfirmResponse>('/api/checkout/capture', {
       method: 'POST',
-      body: payload,
+      body: { token },
+    }),
+  demoConfirm: (orderId: string): Promise<CheckoutConfirmResponse> =>
+    apiRequest<CheckoutConfirmResponse>('/api/checkout/demo-confirm', {
+      method: 'POST',
+      body: { orderId },
     }),
 };
 

@@ -1,34 +1,115 @@
 import { useEffect, useState, type JSX } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Package, ShoppingBag } from 'lucide-react';
+import type { OrderDTO } from '@kovexo/shared';
+import { AlertCircle, CheckCircle2, Loader2, Package, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { checkoutApi } from '../lib/api';
+import { ApiError, checkoutApi } from '../lib/api';
+import { formatPriceCents, getOrderStatusBadge } from '../utils/format';
 
 export function CheckoutSuccessPage(): JSX.Element {
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { refreshCart } = useCart();
 
-  const orderId = searchParams.get('orderId');
-  const sessionId = searchParams.get('session_id');
-  const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(orderId);
+  const orderIdParam = searchParams.get('orderId');
+  const paypalToken = searchParams.get('token');
+
+  const [capturing, setCapturing] = useState<boolean>(Boolean(paypalToken));
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<OrderDTO | null>(null);
 
   useEffect(() => {
-    void refreshCart();
-
-    if (user && !orderId && sessionId && sessionId.startsWith('cs_sim_')) {
-      void checkoutApi
-        .simulateSuccess({ sessionId })
-        .then((res) => {
-          setConfirmedOrderId(res.order.id);
-          return refreshCart();
-        })
-        .catch(() => {
-          // Order may already be confirmed
-        });
+    if (!paypalToken) {
+      void refreshCart();
+      setCapturing(false);
+      return;
     }
-  }, [user, orderId, sessionId, refreshCart]);
+
+    if (authLoading) {
+      return;
+    }
+
+    if (!user) {
+      setCapturing(false);
+      setCaptureError('Inicia sesión para completar la captura de tu orden de PayPal.');
+      return;
+    }
+
+    let cancelled = false;
+    setCapturing(true);
+    setCaptureError(null);
+
+    checkoutApi
+      .capturePayPal(paypalToken)
+      .then((res) => {
+        if (!cancelled) {
+          setConfirmedOrder(res.order);
+        }
+        return refreshCart();
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setCaptureError(
+            err instanceof ApiError
+              ? err.message
+              : 'No se pudo capturar el pago en PayPal. Inténtalo nuevamente.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCapturing(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [paypalToken, user, authLoading, refreshCart]);
+
+  if (capturing) {
+    return (
+      <div className="mx-auto max-w-lg py-12">
+        <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-8 text-center">
+          <Loader2 className="mx-auto h-10 w-10 animate-spin text-kovexo-cyan" />
+          <h1 className="mt-4 text-xl font-bold text-white">Capturando pago con PayPal...</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Estamos validando la aprobación y actualizando el inventario de tu pedido.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (captureError) {
+    return (
+      <div className="mx-auto max-w-lg py-10">
+        <div className="rounded-2xl border border-rose-500/40 bg-kovexo-surface p-8 text-center">
+          <AlertCircle className="mx-auto h-12 w-12 text-rose-400" />
+          <h1 className="mt-4 text-xl font-bold text-white">No se pudo completar la captura</h1>
+          <p className="mt-2 text-sm text-rose-200">{captureError}</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link
+              to="/orders"
+              className="rounded-xl bg-kovexo-indigo px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Revisar Mis Pedidos
+            </Link>
+            <Link
+              to="/"
+              className="rounded-xl border border-kovexo-border px-5 py-2.5 text-sm font-semibold text-slate-200"
+            >
+              Volver al catálogo
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const displayOrderId = confirmedOrder?.id ?? orderIdParam;
+  const statusBadge = confirmedOrder ? getOrderStatusBadge(confirmedOrder.status) : null;
 
   return (
     <div className="mx-auto max-w-lg py-10">
@@ -42,18 +123,41 @@ export function CheckoutSuccessPage(): JSX.Element {
           recomendaciones ML con tu compra.
         </p>
 
-        {(confirmedOrderId || sessionId) && (
-          <div className="mt-5 rounded-xl border border-kovexo-border bg-kovexo-obsidian p-3 text-xs text-slate-400">
-            {confirmedOrderId && (
-              <p>
-                Referencia de orden:{' '}
-                <code className="font-mono text-kovexo-cyan">{confirmedOrderId}</code>
-              </p>
+        {(displayOrderId || paypalToken || confirmedOrder) && (
+          <div className="mt-5 space-y-2 rounded-xl border border-kovexo-border bg-kovexo-obsidian p-4 text-left text-xs text-slate-400">
+            {displayOrderId && (
+              <div className="flex items-center justify-between gap-2">
+                <span>Referencia de orden</span>
+                <code className="font-mono text-kovexo-cyan">{displayOrderId}</code>
+              </div>
             )}
-            {sessionId && (
-              <p className="mt-1 truncate">
-                Sesión: <code className="font-mono text-slate-300">{sessionId}</code>
-              </p>
+            {confirmedOrder?.paymentCaptureId && (
+              <div className="flex items-center justify-between gap-2">
+                <span>ID de captura</span>
+                <code className="font-mono text-slate-200">{confirmedOrder.paymentCaptureId}</code>
+              </div>
+            )}
+            {paypalToken && !confirmedOrder?.paymentCaptureId && (
+              <div className="flex items-center justify-between gap-2">
+                <span>Token PayPal</span>
+                <code className="font-mono text-slate-200">{paypalToken}</code>
+              </div>
+            )}
+            {confirmedOrder && statusBadge && (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span>Estado</span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusBadge.className}`}
+                >
+                  {statusBadge.label}
+                </span>
+              </div>
+            )}
+            {confirmedOrder && (
+              <div className="flex items-center justify-between gap-2 border-t border-kovexo-border/70 pt-2 text-sm font-bold text-white">
+                <span>Total pagado</span>
+                <span>{formatPriceCents(confirmedOrder.totalCents)}</span>
+              </div>
             )}
           </div>
         )}

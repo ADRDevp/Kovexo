@@ -1,7 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import Stripe from 'stripe';
 import { ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/errors.js';
@@ -63,16 +62,6 @@ export function errorHandler(
       });
       return;
     }
-  }
-
-  if (err instanceof Stripe.errors.StripeError) {
-    res.status(err.statusCode ?? 502).json({
-      error: {
-        code: 'STRIPE_ERROR',
-        message: err.message,
-      },
-    });
-    return;
   }
 
   if (err instanceof jwt.JsonWebTokenError || err instanceof jwt.TokenExpiredError) {

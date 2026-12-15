@@ -13,7 +13,7 @@ export function Layout(): JSX.Element {
       <footer className="border-t border-kovexo-border/80 bg-kovexo-surface/60 py-6 text-center text-xs text-slate-500">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
           <span>© {new Date().getFullYear()} Kovexo · Plataforma E-Commerce Full Stack + ML</span>
-          <span>PostgreSQL · Redis · Stripe · FastAPI + scikit-learn</span>
+          <span>PostgreSQL · Redis · PayPal v2 · FastAPI + scikit-learn</span>
         </div>
       </footer>
       <CartDrawer />

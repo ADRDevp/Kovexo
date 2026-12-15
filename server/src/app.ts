@@ -31,9 +31,6 @@ export function createApp(): Express {
     app.use(morgan('dev'));
   }
 
-  // Stripe webhook signature verification requires the raw unparsed request body
-  app.use('/api/webhooks', express.raw({ type: 'application/json' }), webhooksRouter);
-
   app.use(express.json());
 
   app.use('/health', healthRouter);
@@ -44,6 +41,7 @@ export function createApp(): Express {
   app.use('/api/cart', cartRouter);
   app.use('/api/events', eventsRouter);
   app.use('/api/checkout', checkoutRouter);
+  app.use('/api/webhooks', webhooksRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/recommendations', recommendationsRouter);

@@ -68,8 +68,8 @@ describe('@kovexo/shared contracts', () => {
       userId: 'usr_2',
       status: 'PAID',
       totalCents: 49800,
-      stripeSessionId: 'cs_test_123',
-      stripePaymentIntentId: 'pi_test_123',
+      paymentSessionId: 'PAYPAL_ORDER_123',
+      paymentCaptureId: 'PAYPAL_CAP_123',
       items: [
         {
           id: 'oi_1',

@@ -10,9 +10,9 @@
 ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
-![Stripe](https://img.shields.io/badge/Stripe-Checkout-635BFF?logo=stripe&logoColor=white)
+![PayPal](https://img.shields.io/badge/PayPal-REST_API_v2-00457C?logo=paypal&logoColor=white)
 
-**Kovexo** es una plataforma de comercio electrónico de hardware, setup y movilidad construida como un monorepo tipado de extremo a extremo. Combina un backend transaccional robusto en Node.js + Express + Prisma + PostgreSQL + Redis + Stripe con un microservicio independiente de Machine Learning en Python (FastAPI + scikit-learn + pandas + numpy) y una SPA en React + Vite + Tailwind CSS v4 que incluye storefront, carrito persistente, checkout y panel administrativo con monitor ML.
+**Kovexo** es una plataforma de comercio electrónico de hardware, setup y movilidad construida como un monorepo tipado de extremo a extremo. Combina un backend transaccional robusto en Node.js + Express + Prisma + PostgreSQL + Redis + **PayPal REST API v2 (Sandbox + Checkout Demo Integrado)** con un microservicio independiente de Machine Learning en Python (FastAPI + scikit-learn + pandas + numpy) y una SPA en React + Vite + Tailwind CSS v4 que incluye storefront, carrito persistente, checkout y panel administrativo con monitor ML.
 
 ---
 
@@ -32,14 +32,14 @@ flowchart LR
     AUTH["Auth JWT & RBAC"]
     CATALOG["Catálogo & Órdenes"]
     CART["Servicio Carrito"]
-    CHECKOUT["Stripe Checkout & Webhook"]
+    CHECKOUT["PayPal REST v2 / Checkout Demo & Webhook"]
     BRIDGE["Puente ML + Fallbacks (3s timeout)"]
   end
 
   subgraph Data["Capa de Datos e Infraestructura"]
     PG[("PostgreSQL 16 (Neon)")]
     REDIS[("Redis 7 (Upstash)")]
-    STRIPE["Stripe API / Webhooks"]
+    PAYPAL["PayPal REST API v2 (Sandbox)"]
   end
 
   subgraph ML["Microservicio ML (Render Docker · FastAPI + scikit-learn)"]
@@ -51,8 +51,8 @@ flowchart LR
   ZOD -. "Validación runtime" .-> CoreAPI
   AUTH & CATALOG & CHECKOUT --> PG
   CART -- "Hashes cart:* (TTL 7d)" --> REDIS
-  CHECKOUT -- "Sesión Checkout" --> STRIPE
-  STRIPE -- "Webhook checkout.session.completed" --> CHECKOUT
+  CHECKOUT -- "OAuth2 + Orders v2 + Capture" --> PAYPAL
+  PAYPAL -- "Webhook PAYMENT.CAPTURE.COMPLETED" --> CHECKOUT
   BRIDGE -- "GET /recommendations/* · POST /train" --> ENGINE
   ENGINE -- "Lectura directa Product + UserEvent (psycopg)" --> PG
 ```
@@ -64,7 +64,7 @@ flowchart LR
 ```text
 Kovexo/
 ├── packages/shared/     # @kovexo/shared: contratos Zod, DTOs y EVENT_WEIGHTS
-├── server/              # @kovexo/server: API Express, Prisma ORM, Redis, Stripe y pruebas Supertest
+├── server/              # @kovexo/server: API Express, Prisma ORM, Redis, PayPal v2 y pruebas Supertest
 ├── ml-service/          # Python 3.12 + FastAPI + scikit-learn + pandas + numpy + Dockerfile
 ├── client/              # @kovexo/client: SPA React 19 + Vite + Tailwind v4 + vercel.json
 ├── docker-compose.yml   # PostgreSQL 16 (puerto 5433) y Redis 7 (puerto 6380)
@@ -86,13 +86,14 @@ El microservicio implementa `HybridRecommender` en memoria con seguridad multi-h
   - Usuarios nuevos o con `< 3` interacciones reciben `COLD_START_TRENDING`: ranking por popularidad global ponderada diversificado _round-robin_ entre categorías.
 - **Resiliencia en el Backend Node.js:** Todas las llamadas desde `@kovexo/server` hacia `ml-service` aplican `AbortSignal.timeout(3000)` y degradan automáticamente a `POPULAR_FALLBACK` o `CATEGORY_FALLBACK` si el servicio ML no está disponible.
 
-### 2. Idempotencia de Webhooks Stripe y Transacciones Atómicas
+### 2. Pasarela PayPal REST API v2 + Checkout Demo Integrado e Idempotencia
 
-- El endpoint `POST /api/webhooks/stripe` se registra con `express.raw({ type: 'application/json' })` **antes** de `express.json()` para verificar la firma criptográfica con `stripe.webhooks.constructEvent`.
-- Al recibir `checkout.session.completed` (o al confirmar el flujo simulado local `POST /api/checkout/simulate-success`), `fulfillOrderPayment` ejecuta una transacción atómica (`prisma.$transaction`) estrictamente idempotente:
-  1. Si la orden ya se encuentra en estado `PAID` (o posterior), retorna `200 OK` con `alreadyPaid: true` sin duplicar efectos.
-  2. Descuenta el inventario de cada producto con validación condicional (`stock >= quantity`) para impedir sobreventa concurrente.
-  3. Actualiza la orden a `PAID`, registra los eventos `PURCHASE` (`weight: 5.0`) en `UserEvent` y limpia el carrito en Redis.
+- **Integración nativa con `fetch` (`server/src/services/paypal.service.ts`):** Autenticación OAuth2 (`POST /v1/oauth2/token`), creación de órdenes (`POST /v2/checkout/orders` con redirección `approve` hacia `${CLIENT_ORIGIN}/checkout/success`), captura al regresar (`POST /api/checkout/capture`) y webhook `POST /api/webhooks/paypal` para `PAYMENT.CAPTURE.COMPLETED`.
+- **Checkout Demo de Respaldo:** Si `PAYPAL_CLIENT_ID` y `PAYPAL_CLIENT_SECRET` están vacíos (o al pulsar _"Simular Pago Demo"_ en el carrito), la plataforma permite confirmar la compra en 1 clic mediante `POST /api/checkout/demo-confirm` sin requerir cuenta PayPal Sandbox.
+- **Idempotencia estricta y transacción atómica:** Tanto la captura PayPal, el webhook `PAYMENT.CAPTURE.COMPLETED` como la confirmación demo convergen en `fulfillOrderPayment` dentro de `prisma.$transaction`:
+  1. Si la orden ya está en estado `PAID` (o posterior), retorna `200 OK` con `alreadyPaid: true` sin duplicar efectos.
+  2. Descuenta el stock de cada producto con condición atómica (`stock >= quantity`) para impedir sobreventa concurrente.
+  3. Actualiza la orden a `PAID` guardando `paymentCaptureId`, inserta eventos `PURCHASE` (`weight: 5.0`) en `UserEvent` y limpia el carrito en Redis.
 
 ### 3. Carrito Persistente en Redis
 
@@ -144,7 +145,7 @@ Copy-Item client\.env.example client\.env
 ```bash
 npm install
 npm run prisma:generate
-npm run prisma:migrate --workspace=@kovexo/server -- --name init
+npx prisma migrate deploy --schema=server/prisma/schema.prisma
 npm run prisma:seed
 npm run build
 ```
@@ -204,17 +205,17 @@ Pop-Location
 1. Conecta el repositorio en [Render](https://render.com) mediante **New -> Blueprint** (detecta automáticamente `render.yaml`).
 2. Render aprovisionará dos Web Services:
    - **`kovexo-ml-service`** (Docker usando `ml-service/Dockerfile`): configura `DATABASE_URL` con la URL de Neon.
-   - **`kovexo-core-api`** (Node.js): ejecuta automáticamente `prisma migrate deploy` al iniciar; configura `DATABASE_URL`, `REDIS_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ML_SERVICE_URL` (URL HTTPS pública de `kovexo-ml-service`) y `CLIENT_ORIGIN` (URL HTTPS de Vercel).
-3. _(Opcional)_ Ejecuta el seed inicial contra producción si deseas poblar el catálogo demo:
+   - **`kovexo-core-api`** (Node.js): ejecuta automáticamente `prisma migrate deploy` al iniciar; configura `DATABASE_URL`, `REDIS_URL`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` (`https://api-m.sandbox.paypal.com`), `PAYPAL_WEBHOOK_ID` (opcional), `ML_SERVICE_URL` (URL HTTPS pública de `kovexo-ml-service`) y `CLIENT_ORIGIN` (URL HTTPS de Vercel).
+3. _(Opcional)_ Ejecuta el seed inicial contra producción para poblar el catálogo demo:
    `DATABASE_URL="<neon-url>" npm run prisma:seed`
 
-### 3. Webhook de Stripe
+### 3. Webhook de PayPal Sandbox (Opcional)
 
-En el Dashboard de Stripe (`Developers -> Webhooks`), registra `https://<tu-api>.onrender.com/api/webhooks/stripe` escuchando el evento `checkout.session.completed` y copia el Signing Secret en `STRIPE_WEBHOOK_SECRET` dentro de Render.
+En el Developer Dashboard de PayPal (`Apps & Credentials -> Webhooks`), registra `https://<tu-api>.onrender.com/api/webhooks/paypal` para el evento `PAYMENT.CAPTURE.COMPLETED` y copia el Webhook ID en `PAYPAL_WEBHOOK_ID` dentro de Render.
 
 ### 4. Frontend SPA en Vercel (`client/vercel.json`)
 
 1. Importa el repositorio en [Vercel](https://vercel.com) configurando **Root Directory** como `client`.
-2. Configura **Build Command**: `npm run build --workspace=@kovexo/shared && npm run build --workspace=@kovexo/client` (o ejecuta `npm install` en la raíz del monorepo) y **Output Directory**: `dist`.
+2. Configura **Install Command**: `npm install --prefix ..`, **Build Command**: `npm run build --prefix .. --workspace=@kovexo/shared && npm run build --prefix .. --workspace=@kovexo/client` y **Output Directory**: `dist`.
 3. Define la variable de entorno `VITE_API_URL=https://<tu-api>.onrender.com`.
 4. `client/vercel.json` enruta automáticamente todas las rutas SPA (`/(.*) -> /index.html`) para React Router.

@@ -39,8 +39,8 @@ afterAll(async () => {
   redis.disconnect();
 });
 
-describe('Checkout & Idempotent Order Fulfillment', () => {
-  it('creates pending order from Redis cart, fulfills once, decrements stock once, and clears cart', async () => {
+describe('Checkout (PayPal / Demo) & Idempotent Order Fulfillment', () => {
+  it('creates pending order from Redis cart, fulfills once via demo-confirm and PayPal webhook idempotently, decrements stock once, and clears cart', async () => {
     const email = `checkout.test.${Date.now()}@kovexo.dev`;
     const registerRes = await request(app).post('/api/auth/register').send({
       email,
@@ -74,26 +74,41 @@ describe('Checkout & Idempotent Order Fulfillment', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({});
     expect(sessionRes.status).toBe(201);
-    expect(sessionRes.body.simulated).toBe(true);
+    expect(sessionRes.body.mode).toBe('demo');
 
     const orderId: string = sessionRes.body.orderId;
     createdOrderId = orderId;
 
     const firstFulfill = await request(app)
-      .post('/api/checkout/simulate-success')
+      .post('/api/checkout/demo-confirm')
       .set('Authorization', `Bearer ${token}`)
       .send({ orderId });
     expect(firstFulfill.status).toBe(200);
     expect(firstFulfill.body.alreadyPaid).toBe(false);
     expect(firstFulfill.body.order.status).toBe('PAID');
+    expect(firstFulfill.body.order.paymentCaptureId).toContain('demo_cap_');
 
-    // Second confirmation call must be strictly idempotent
+    // Second demo-confirm call must be strictly idempotent
     const secondFulfill = await request(app)
-      .post('/api/checkout/simulate-success')
+      .post('/api/checkout/demo-confirm')
       .set('Authorization', `Bearer ${token}`)
       .send({ orderId });
     expect(secondFulfill.status).toBe(200);
     expect(secondFulfill.body.alreadyPaid).toBe(true);
+
+    // Duplicate PayPal webhook PAYMENT.CAPTURE.COMPLETED must also be idempotent
+    const webhookRes = await request(app)
+      .post('/api/webhooks/paypal')
+      .send({
+        event_type: 'PAYMENT.CAPTURE.COMPLETED',
+        resource: {
+          id: 'PAYPAL_CAPTURE_TEST_01',
+          custom_id: orderId,
+        },
+      });
+    expect(webhookRes.status).toBe(200);
+    expect(webhookRes.body.received).toBe(true);
+    expect(webhookRes.body.alreadyPaid).toBe(true);
 
     const updatedProduct = await prisma.product.findUnique({
       where: { id: product.id },

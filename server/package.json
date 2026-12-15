@@ -27,7 +27,6 @@
     "ioredis": "^5.5.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
-    "stripe": "^17.6.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
