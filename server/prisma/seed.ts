@@ -413,12 +413,32 @@ async function main(): Promise<void> {
   await prisma.category.deleteMany();
   await prisma.user.deleteMany();
 
-  const adminHash = await bcrypt.hash('Admin123!', 10);
+  const adminEmail = (process.env.ADMIN_EMAIL ?? 'admin@kovexo.dev').trim().toLowerCase();
+  const rawAdminPassword = process.env.ADMIN_PASSWORD;
+  if (process.env.NODE_ENV === 'production' && !rawAdminPassword) {
+    throw new Error('ADMIN_PASSWORD environment variable is required when seeding in production');
+  }
+  const adminPassword = rawAdminPassword ?? 'Admin123!';
+
+  const adminHash = await bcrypt.hash(adminPassword, 10);
   const customerHash = await bcrypt.hash('Customer123!', 10);
 
-  const admin = await prisma.user.create({
-    data: {
-      email: 'admin@kovexo.dev',
+  if (adminEmail !== 'admin@kovexo.dev') {
+    await prisma.user.updateMany({
+      where: { email: 'admin@kovexo.dev', role: UserRole.ADMIN },
+      data: { role: UserRole.CUSTOMER },
+    });
+  }
+
+  const admin = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      passwordHash: adminHash,
+      name: 'Administrador Kovexo',
+      role: UserRole.ADMIN,
+    },
+    create: {
+      email: adminEmail,
       passwordHash: adminHash,
       name: 'Administrador Kovexo',
       role: UserRole.ADMIN,

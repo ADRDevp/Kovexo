@@ -27,6 +27,7 @@ describe('Auth API (/api/auth)', () => {
       email,
       password: 'Password123!',
       name: 'Test Auth User',
+      role: 'ADMIN',
     });
 
     expect(registerRes.status).toBe(201);

@@ -10,6 +10,8 @@ const EnvSchema = z.object({
   REDIS_URL: z.string().min(1).default('redis://localhost:6380'),
   JWT_SECRET: z.string().min(1).default('dev-jwt-secret-change-in-production'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  ADMIN_EMAIL: z.string().email().default('admin@kovexo.dev'),
+  ADMIN_PASSWORD: z.string().min(8).default('Admin123!'),
   PAYPAL_CLIENT_ID: z.string().default(''),
   PAYPAL_CLIENT_SECRET: z.string().default(''),
   PAYPAL_API_BASE: z.string().url().default('https://api-m.sandbox.paypal.com'),

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type JSX } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, Shield, Sparkles, User as UserIcon } from 'lucide-react';
+import { AlertCircle, Sparkles, User as UserIcon } from 'lucide-react';
 import { KovexoLogo } from '../components/KovexoLogo';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
@@ -188,19 +188,6 @@ export function AuthPage(): JSX.Element {
             Acceso Rápido Demo (Evaluación)
           </div>
           <div className="mt-3 grid gap-2.5">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handleDemoLogin('admin@kovexo.dev', 'Admin123!', '/admin')}
-              className="flex items-center justify-between rounded-xl border border-kovexo-indigo/50 bg-kovexo-indigo/10 px-3.5 py-2.5 text-left text-xs transition hover:border-kovexo-cyan/60 hover:bg-kovexo-indigo/20 disabled:opacity-60"
-            >
-              <span className="inline-flex items-center gap-2 font-semibold text-white">
-                <Shield className="h-4 w-4 text-kovexo-cyan" />
-                Entrar como Admin Demo
-              </span>
-              <span className="text-[11px] text-slate-400">admin@kovexo.dev</span>
-            </button>
-
             <button
               type="button"
               disabled={submitting}

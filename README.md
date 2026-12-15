@@ -104,14 +104,13 @@ El microservicio implementa `HybridRecommender` en memoria con seguridad multi-h
 
 ## Credenciales de Demostración
 
-El script determinista `server/prisma/seed.ts` crea 1 administrador, 15 clientes agrupados en 3 clústeres de interés (_Audio & Estudio_, _Gaming & Setup_, _Movilidad Urbana_), 5 categorías, 24 productos, 45 órdenes y 366 interacciones `UserEvent`:
+El script determinista `server/prisma/seed.ts` crea 1 administrador (configurado por `ADMIN_EMAIL` / `ADMIN_PASSWORD`), 15 clientes agrupados en 3 clústeres de interés (_Audio & Estudio_, _Gaming & Setup_, _Movilidad Urbana_), 5 categorías, 24 productos, 45 órdenes y 366 interacciones `UserEvent`:
 
 | Rol        | Correo                 | Contraseña     | Perfil                                                                    |
 | ---------- | ---------------------- | -------------- | ------------------------------------------------------------------------- |
-| `ADMIN`    | `admin@kovexo.dev`     | `Admin123!`    | Panel completo (KPIs, inventario, órdenes y reentrenamiento ML)           |
 | `CUSTOMER` | `customer1@kovexo.dev` | `Customer123!` | Lucía Mendoza (clúster _Audio & Estudio_ — activa `COLLABORATIVE_HYBRID`) |
 
-> La pantalla `/login` incluye botones de acceso rápido en **1 clic** para ambas cuentas demo.
+> La pantalla `/login` incluye un botón de acceso rápido en **1 clic** para la cuenta cliente demo (`customer1@kovexo.dev`). El acceso `ADMIN` se configura exclusivamente mediante las variables de entorno privadas `ADMIN_EMAIL` y `ADMIN_PASSWORD` al ejecutar el seed.
 
 ---
 
