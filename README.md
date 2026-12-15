@@ -1,220 +1,138 @@
-# Kovexo — Plataforma E-Commerce Full Stack + Motor de Recomendaciones ML
+<div align="center">
+  <img src="./client/public/favicon.svg" alt="Kovexo Logo" width="64" height="64" />
+  <h1>Kovexo</h1>
+  <p><strong>Plataforma E-Commerce Full-Stack con Panel Administrativo y Motor Híbrido de Recomendaciones ML</strong></p>
 
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Node.js](https://img.shields.io/badge/Node.js-22+-339933?logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikit-learn&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
-![PayPal](https://img.shields.io/badge/PayPal-REST_API_v2-00457C?logo=paypal&logoColor=white)
+  <p>
+    <a href="https://kovexo.vercel.app/">
+      <img src="https://img.shields.io/badge/Demo_en_Vivo-kovexo.vercel.app-0F172A?style=for-the-badge&logo=vercel&logoColor=white" alt="Demo en Vivo" />
+    </a>
+    <a href="https://youtu.be/AmVdIsIcVvY">
+      <img src="https://img.shields.io/badge/Video_Demo-Ver_Sistema-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Video Demo" />
+    </a>
+    <a href="https://github.com/ADRDevp/Kovexo">
+      <img src="https://img.shields.io/badge/Repositorio-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Repositorio GitHub" />
+    </a>
+  </p>
 
-**Kovexo** es una plataforma de comercio electrónico de hardware, setup y movilidad construida como un monorepo tipado de extremo a extremo. Combina un backend transaccional robusto en Node.js + Express + Prisma + PostgreSQL + Redis + **PayPal REST API v2 (Sandbox + Checkout Demo Integrado)** con un microservicio independiente de Machine Learning en Python (FastAPI + scikit-learn + pandas + numpy) y una SPA en React + Vite + Tailwind CSS v4 que incluye storefront, carrito persistente, checkout y panel administrativo con monitor ML.
+  <p>
+    <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React" />
+    <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
+    <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express" />
+    <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
+    <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+    <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white" alt="scikit-learn" />
+    <img src="https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white" alt="Prisma" />
+    <img src="https://img.shields.io/badge/PostgreSQL-316192?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+    <img src="https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis" />
+    <img src="https://img.shields.io/badge/PayPal_API-00457C?style=flat-square&logo=paypal&logoColor=white" alt="PayPal API" />
+  </p>
+</div>
 
 ---
 
-## Arquitectura del Sistema
+### 🔗 Enlaces del Proyecto
+
+- **Aplicación en Producción (Frontend):** [https://kovexo.vercel.app/](https://kovexo.vercel.app/)
+- **Recorrido del Sistema (Video Demo):** [https://youtu.be/AmVdIsIcVvY](https://youtu.be/AmVdIsIcVvY)
+- **Código Fuente (Monorepo):** [https://github.com/ADRDevp/Kovexo](https://github.com/ADRDevp/Kovexo)
+
+> **Nota sobre servidores en producción:** El backend y el microservicio de Machine Learning están alojados en instancias gratuitas de Render; si llevan inactivos unos minutos, la primera petición puede tardar ~30–40 segundos en despertar.
+
+---
+
+### 🔐 Acceso de Prueba y Credenciales
+
+- **Cuenta Cliente Demo:** Disponible con acceso rápido en 1 clic desde `/login` (`customer1@kovexo.dev`) para probar el catálogo, las recomendaciones personalizadas del motor ML, el carrito persistente en Redis y el flujo de checkout.
+- **Usuario Administrador (`/admin`):** Por seguridad del entorno en producción, las credenciales de administrador no están publicadas. **Para solicitar acceso como usuario administrador y probar el panel de métricas, inventario y reentrenamiento en vivo del modelo ML, por favor escríbeme:**
+  - 📧 **Correo:** [magabriel1604@gmail.com](mailto:magabriel1604@gmail.com)
+  - 💼 **LinkedIn:** [Gabriel Mejía Acosta](https://linkedin.com/in/gabriel-mejia-acosta-7258962aa)
+
+---
+
+### 🏗️ Arquitectura del Sistema
 
 ```mermaid
 flowchart LR
-  subgraph Client["Frontend SPA (Vercel · React + Vite + Tailwind)"]
-    UI["Storefront · Detalle · Carrito Drawer · Panel Admin"]
-  end
+    Client["Cliente Web\n(React + Vite + Tailwind)\nVercel"]
+    API["Core API\n(Node.js + Express + Prisma)\nRender"]
+    ML["ML Recommendation Service\n(Python + FastAPI + scikit-learn)\nRender"]
+    PG[("PostgreSQL\nNeon")]
+    Redis[("Redis Cache\nUpstash")]
+    PayPal["PayPal REST API v2\n(Sandbox + Webhooks)"]
 
-  subgraph Shared["@kovexo/shared"]
-    ZOD["Contratos Zod & DTOs Estrictos"]
-  end
-
-  subgraph CoreAPI["Backend Transaccional (Render · Node.js + Express + Prisma)"]
-    AUTH["Auth JWT & RBAC"]
-    CATALOG["Catálogo & Órdenes"]
-    CART["Servicio Carrito"]
-    CHECKOUT["PayPal REST v2 / Checkout Demo & Webhook"]
-    BRIDGE["Puente ML + Fallbacks (3s timeout)"]
-  end
-
-  subgraph Data["Capa de Datos e Infraestructura"]
-    PG[("PostgreSQL 16 (Neon)")]
-    REDIS[("Redis 7 (Upstash)")]
-    PAYPAL["PayPal REST API v2 (Sandbox)"]
-  end
-
-  subgraph ML["Microservicio ML (Render Docker · FastAPI + scikit-learn)"]
-    ENGINE["HybridRecommender (Item-Item Cosine + TF-IDF + Cold Start)"]
-  end
-
-  UI -- "REST + JWT + x-session-id" --> CoreAPI
-  ZOD -. "Tipado compartido" .-> UI
-  ZOD -. "Validación runtime" .-> CoreAPI
-  AUTH & CATALOG & CHECKOUT --> PG
-  CART -- "Hashes cart:* (TTL 7d)" --> REDIS
-  CHECKOUT -- "OAuth2 + Orders v2 + Capture" --> PAYPAL
-  PAYPAL -- "Webhook PAYMENT.CAPTURE.COMPLETED" --> CHECKOUT
-  BRIDGE -- "GET /recommendations/* · POST /train" --> ENGINE
-  ENGINE -- "Lectura directa Product + UserEvent (psycopg)" --> PG
+    Client -->|REST JSON + JWT| API
+    API -->|Consultas & Transacciones| PG
+    API -->|Carrito TTL 7d| Redis
+    API -->|Órdenes & Captura| PayPal
+    PayPal -->|Webhook Idempotente| API
+    API -->|GET /recommendations & POST /train| ML
+    ML -->|Lectura de Catálogo y UserEvents| PG
 ```
 
 ---
 
-## Estructura del Monorepo
+### 🧠 Características Principales
+
+1. **Motor Híbrido de Recomendaciones (`ml-service`):**
+   - **Filtrado Colaborativo Item-Item:** Construye la matriz ponderada Usuario × Producto a partir de eventos de comportamiento (`VIEW = 1.0`, `ADD_TO_CART = 3.0`, `PURCHASE = 5.0`) y calcula similitud del coseno con `scikit-learn`.
+   - **Similitud Basada en Contenido (TF-IDF):** Vectoriza nombre, descripción, etiquetas y categoría para recomendar artículos afines incluso con bajo historial.
+   - **Fusión Híbrida y Cold Start:** Combina `70%` similitud colaborativa + `30%` TF-IDF (`COLLABORATIVE_HYBRID`), aplica fallback por popularidad diversificada entre categorías (`COLD_START_TRENDING`) para usuarios nuevos y mantiene tolerancia a fallos desde el backend Node.js.
+2. **Backend Transaccional y Carrito en Redis (`server`):**
+   - Carrito persistente en Redis para usuarios autenticados (`cart:<userId>`) e invitados (`cart:guest:<sessionId>`) con TTL de 7 días y validación de inventario en tiempo real.
+   - Integración con **PayPal REST API v2 (Sandbox)** y modo **Checkout Demo**, con procesamiento atómico e idempotente (`prisma.$transaction`) que descuenta stock y registra eventos `PURCHASE` para retroalimentar el modelo ML.
+3. **Panel Administrativo y Monitor ML (`client`):**
+   - Métricas de ingresos, órdenes pagadas, ticket promedio, serie de ventas diarias (14 días) y alertas de bajo inventario (`stock < 5`).
+   - Gestión de productos y estados de órdenes, más panel de estado de matrices del modelo ML con botón de reentrenamiento bajo demanda (`POST /api/admin/ml/retrain`).
+4. **Contratos Estrictos Compartidos (`@kovexo/shared`):**
+   - Esquemas Zod y DTOs TypeScript compartidos entre frontend y backend para validación end-to-end.
+
+---
+
+### 📂 Estructura del Monorepo
 
 ```text
 Kovexo/
-├── packages/shared/     # @kovexo/shared: contratos Zod, DTOs y EVENT_WEIGHTS
-├── server/              # @kovexo/server: API Express, Prisma ORM, Redis, PayPal v2 y pruebas Supertest
-├── ml-service/          # Python 3.12 + FastAPI + scikit-learn + pandas + numpy + Dockerfile
-├── client/              # @kovexo/client: SPA React 19 + Vite + Tailwind v4 + vercel.json
-├── docker-compose.yml   # PostgreSQL 16 (puerto 5433) y Redis 7 (puerto 6380)
-└── render.yaml          # Blueprint de despliegue en Render (Core API + ML Service)
+├── packages/shared/   # Contratos Zod y DTOs TypeScript (@kovexo/shared)
+├── server/            # API REST Express, Prisma ORM, Redis, PayPal y tests de integración
+├── ml-service/        # Microservicio FastAPI, motor híbrido scikit-learn/pandas y Dockerfile
+├── client/            # SPA React + Vite + Tailwind CSS + Vitest
+├── docker-compose.yml # PostgreSQL 16 y Redis 7 para desarrollo local
+└── render.yaml        # Blueprint de despliegue para Core API y ML Service
 ```
 
 ---
 
-## Decisiones Técnicas Clave
+### 🚀 Ejecución Local
 
-### 1. Motor Híbrido de Recomendaciones (`ml-service/`)
-
-El microservicio implementa `HybridRecommender` en memoria con seguridad multi-hilo (`threading.RLock` + intercambio atómico de snapshots) y entrenamiento automático al arranque (`lifespan` de FastAPI):
-
-- **Filtrado Colaborativo Item-Item (70%):** Construye una matriz ponderada Actor × Producto a partir de `"UserEvent"` usando los pesos de interacción `VIEW = 1.0`, `ADD_TO_CART = 3.0` y `PURCHASE = 5.0`, calculando la similitud del coseno entre ítems (`sklearn.metrics.pairwise.cosine_similarity`).
-- **Similitud Basada en Contenido TF-IDF (30%):** Vectoriza `name + description + tags + categoryName` con `TfidfVectorizer` (unigramas y bigramas) y calcula similitud semántica. Si un producto nuevo aún no tiene historial colaborativo, el motor utiliza 100% TF-IDF (`CONTENT_BASED`).
-- **Personalización y _Cold Start_:**
-  - Usuarios con `>= 3` interacciones reciben `COLLABORATIVE_HYBRID`, penalizando productos ya comprados (`× 0.10`) y devolviendo una explicación contextual en español (`reason`).
-  - Usuarios nuevos o con `< 3` interacciones reciben `COLD_START_TRENDING`: ranking por popularidad global ponderada diversificado _round-robin_ entre categorías.
-- **Resiliencia en el Backend Node.js:** Todas las llamadas desde `@kovexo/server` hacia `ml-service` aplican `AbortSignal.timeout(3000)` y degradan automáticamente a `POPULAR_FALLBACK` o `CATEGORY_FALLBACK` si el servicio ML no está disponible.
-
-### 2. Pasarela PayPal REST API v2 + Checkout Demo Integrado e Idempotencia
-
-- **Integración nativa con `fetch` (`server/src/services/paypal.service.ts`):** Autenticación OAuth2 (`POST /v1/oauth2/token`), creación de órdenes (`POST /v2/checkout/orders` con redirección `approve` hacia `${CLIENT_ORIGIN}/checkout/success`), captura al regresar (`POST /api/checkout/capture`) y webhook `POST /api/webhooks/paypal` para `PAYMENT.CAPTURE.COMPLETED`.
-- **Checkout Demo de Respaldo:** Si `PAYPAL_CLIENT_ID` y `PAYPAL_CLIENT_SECRET` están vacíos (o al pulsar _"Simular Pago Demo"_ en el carrito), la plataforma permite confirmar la compra en 1 clic mediante `POST /api/checkout/demo-confirm` sin requerir cuenta PayPal Sandbox.
-- **Idempotencia estricta y transacción atómica:** Tanto la captura PayPal, el webhook `PAYMENT.CAPTURE.COMPLETED` como la confirmación demo convergen en `fulfillOrderPayment` dentro de `prisma.$transaction`:
-  1. Si la orden ya está en estado `PAID` (o posterior), retorna `200 OK` con `alreadyPaid: true` sin duplicar efectos.
-  2. Descuenta el stock de cada producto con condición atómica (`stock >= quantity`) para impedir sobreventa concurrente.
-  3. Actualiza la orden a `PAID` guardando `paymentCaptureId`, inserta eventos `PURCHASE` (`weight: 5.0`) en `UserEvent` y limpia el carrito en Redis.
-
-### 3. Carrito Persistente en Redis
-
-- Los carritos se almacenan como hashes Redis con clave `cart:<userId>` (usuarios autenticados) o `cart:guest:<sessionId>` (invitados identificados por header `x-session-id` persistido en `localStorage`) con un **TTL automático de 7 días** (`604800` segundos).
-- Cada operación valida existencia, estado activo y stock disponible contra PostgreSQL antes de persistir en Redis.
-
----
-
-## Credenciales de Demostración
-
-El script determinista `server/prisma/seed.ts` crea 1 administrador (configurado por `ADMIN_EMAIL` / `ADMIN_PASSWORD`), 15 clientes agrupados en 3 clústeres de interés (_Audio & Estudio_, _Gaming & Setup_, _Movilidad Urbana_), 5 categorías, 24 productos, 45 órdenes y 366 interacciones `UserEvent`:
-
-| Rol        | Correo                 | Contraseña     | Perfil                                                                    |
-| ---------- | ---------------------- | -------------- | ------------------------------------------------------------------------- |
-| `CUSTOMER` | `customer1@kovexo.dev` | `Customer123!` | Lucía Mendoza (clúster _Audio & Estudio_ — activa `COLLABORATIVE_HYBRID`) |
-
-> La pantalla `/login` incluye un botón de acceso rápido en **1 clic** para la cuenta cliente demo (`customer1@kovexo.dev`). El acceso `ADMIN` se configura exclusivamente mediante las variables de entorno privadas `ADMIN_EMAIL` y `ADMIN_PASSWORD` al ejecutar el seed.
-
----
-
-## Ejecución Local Paso a Paso
-
-### Prerrequisitos
-
-- **Node.js 22+** y **npm 10+**
-- **Python 3.11 / 3.12+**
-- **Docker** (en Windows puede ejecutarse vía WSL)
-
-### 1. Levantar PostgreSQL 16 (`5433`) y Redis 7 (`6380`)
-
-```bash
-docker compose up -d --wait
-```
-
-### 2. Configurar Variables de Entorno
-
-Copia las plantillas `.env.example` a `.env`:
-
-```powershell
-Copy-Item .env.example .env
-Copy-Item server\.env.example server\.env
-Copy-Item ml-service\.env.example ml-service\.env
-Copy-Item client\.env.example client\.env
-```
-
-### 3. Instalar Dependencias, Migrar y Poblar Base de Datos
-
-```bash
-npm install
-npm run prisma:generate
-npx prisma migrate deploy --schema=server/prisma/schema.prisma
-npm run prisma:seed
-npm run build
-```
-
-### 4. Preparar el Microservicio ML (`ml-service/`)
-
-```powershell
-py -3.12 -m venv ml-service\.venv
-ml-service\.venv\Scripts\pip.exe install -r ml-service\requirements.txt
-```
-
-### 5. Iniciar los 3 Servicios en Desarrollo
-
-- **Terminal 1 — Microservicio ML (`http://localhost:8000`):**
-  ```powershell
-  Push-Location ml-service
-  .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-  ```
-- **Terminal 2 — Backend Core API (`http://localhost:4000`):**
-  ```bash
-  npm run dev --workspace=@kovexo/server
-  ```
-- **Terminal 3 — Frontend SPA (`http://localhost:5173`):**
-  ```bash
-  npm run dev --workspace=@kovexo/client
-  ```
-
-### 6. Validación y Pruebas
-
-```bash
-npm run format:check
-npm run typecheck
-npm run lint
-npm test
-npm run build
-```
-
-```powershell
-Push-Location ml-service
-.\.venv\Scripts\python.exe -m pytest -v
-.\.venv\Scripts\ruff.exe check app tests
-.\.venv\Scripts\mypy.exe --strict app
-Pop-Location
-```
-
----
-
-## Guía de Despliegue en Producción
-
-### 1. Bases de Datos Gestionadas (Neon + Upstash)
-
-1. **PostgreSQL (Neon):** Crea un proyecto en [Neon](https://neon.tech) y obtén la cadena de conexión `DATABASE_URL` (`postgresql://...?sslmode=require`).
-2. **Redis (Upstash):** Crea una base de datos Redis en [Upstash](https://upstash.com) y copia la URL TLS (`rediss://default:...@...upstash.io:6379`) para `REDIS_URL`.
-
-### 2. Backend y Microservicio ML en Render (`render.yaml`)
-
-1. Conecta el repositorio en [Render](https://render.com) mediante **New -> Blueprint** (detecta automáticamente `render.yaml`).
-2. Render aprovisionará dos Web Services:
-   - **`kovexo-ml-service`** (Docker usando `ml-service/Dockerfile`): configura `DATABASE_URL` con la URL de Neon.
-   - **`kovexo-core-api`** (Node.js): ejecuta automáticamente `prisma migrate deploy` al iniciar; configura `DATABASE_URL`, `REDIS_URL`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_API_BASE` (`https://api-m.sandbox.paypal.com`), `PAYPAL_WEBHOOK_ID` (opcional), `ML_SERVICE_URL` (URL HTTPS pública de `kovexo-ml-service`) y `CLIENT_ORIGIN` (URL HTTPS de Vercel).
-3. _(Opcional)_ Ejecuta el seed inicial contra producción para poblar el catálogo demo:
-   `DATABASE_URL="<neon-url>" npm run prisma:seed`
-
-### 3. Webhook de PayPal Sandbox (Opcional)
-
-En el Developer Dashboard de PayPal (`Apps & Credentials -> Webhooks`), registra `https://<tu-api>.onrender.com/api/webhooks/paypal` para el evento `PAYMENT.CAPTURE.COMPLETED` y copia el Webhook ID en `PAYPAL_WEBHOOK_ID` dentro de Render.
-
-### 4. Frontend SPA en Vercel (`client/vercel.json`)
-
-1. Importa el repositorio en [Vercel](https://vercel.com) configurando **Root Directory** como `client`.
-2. Configura **Install Command**: `npm install --prefix ..`, **Build Command**: `npm run build --prefix .. --workspace=@kovexo/shared && npm run build --prefix .. --workspace=@kovexo/client` y **Output Directory**: `dist`.
-3. Define la variable de entorno `VITE_API_URL=https://<tu-api>.onrender.com`.
-4. `client/vercel.json` enruta automáticamente todas las rutas SPA (`/(.*) -> /index.html`) para React Router.
+1. **Clonar e instalar dependencias:**
+   ```bash
+   git clone [https://github.com/ADRDevp/Kovexo.git](https://github.com/ADRDevp/Kovexo.git)
+   cd Kovexo
+   npm install
+   ```
+2. **Levantar PostgreSQL y Redis con Docker:**
+   ```bash
+   docker compose up -d
+   ```
+3. **Configurar variables de entorno:**
+   Copia `.env.example` a `.env` en la raíz, `server/`, `ml-service/` y `client/`.
+4. **Aplicar migraciones y poblar datos iniciales:**
+   ```bash
+   npm run prisma:migrate --workspace=@kovexo/server
+   npm run prisma:seed
+   ```
+5. **Iniciar el microservicio ML (Python 3.11+):**
+   ```bash
+   cd ml-service
+   python -m venv .venv
+   # Windows: .venv\Scripts\activate | Linux/macOS: source .venv/bin/activate
+   pip install -r requirements.txt
+   uvicorn app.main:app --reload --port 8000
+   ```
+6. **Iniciar Backend y Frontend (en otra terminal desde la raíz):**
+   ```bash
+   npm run dev --workspace=@kovexo/server
+   npm run dev --workspace=@kovexo/client
+   ```
