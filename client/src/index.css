@@ -7,3 +7,42 @@
   --color-kovexo-indigo: #5b5cf6;
   --color-kovexo-cyan: #22d3ee;
 }
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: #090b10;
+  }
+
+  body {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(34, 211, 238, 0.2);
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  select option {
+    background-color: #121622;
+    color: #f1f5f9;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+    }
+  }
+}

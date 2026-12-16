@@ -79,11 +79,11 @@ export function ProductDetailPage(): JSX.Element {
   if (loading) {
     return (
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="aspect-[4/3] animate-pulse rounded-2xl bg-kovexo-surface" />
+        <div className="aspect-[4/3] rounded-2xl bg-kovexo-surface motion-safe:animate-pulse" />
         <div className="space-y-4">
-          <div className="h-6 w-32 animate-pulse rounded bg-kovexo-surface" />
-          <div className="h-10 w-3/4 animate-pulse rounded bg-kovexo-surface" />
-          <div className="h-24 animate-pulse rounded bg-kovexo-surface" />
+          <div className="h-6 w-32 rounded bg-kovexo-surface motion-safe:animate-pulse" />
+          <div className="h-10 w-3/4 rounded bg-kovexo-surface motion-safe:animate-pulse" />
+          <div className="h-24 rounded bg-kovexo-surface motion-safe:animate-pulse" />
         </div>
       </div>
     );
@@ -91,13 +91,17 @@ export function ProductDetailPage(): JSX.Element {
 
   if (error || !product) {
     return (
-      <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-10 text-center">
+      <div
+        role="alert"
+        aria-live="polite"
+        className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-10 text-center"
+      >
         <p className="text-base font-medium text-rose-300">{error ?? 'Producto no disponible'}</p>
         <Link
           to="/"
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-kovexo-indigo px-4 py-2 text-sm font-semibold text-white"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-kovexo-indigo px-4 py-2 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al catálogo
         </Link>
       </div>
@@ -112,9 +116,9 @@ export function ProductDetailPage(): JSX.Element {
       <div>
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-400 transition hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-slate-400 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al catálogo
         </Link>
       </div>
@@ -124,6 +128,9 @@ export function ProductDetailPage(): JSX.Element {
           <img
             src={product.imageUrl}
             alt={product.name}
+            width={800}
+            height={600}
+            fetchPriority="high"
             className="h-full max-h-[480px] w-full object-cover"
           />
         </div>
@@ -133,16 +140,16 @@ export function ProductDetailPage(): JSX.Element {
             <span className="inline-block rounded-full border border-kovexo-cyan/30 bg-kovexo-cyan/10 px-3 py-1 text-xs font-semibold text-kovexo-cyan">
               {product.category?.name ?? 'Kovexo'}
             </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-balance text-white sm:text-3xl">
               {product.name}
             </h1>
 
             <div className="mt-4 flex items-baseline gap-4">
-              <span className="text-3xl font-bold text-white">
+              <span className="text-3xl font-bold text-white tabular-nums">
                 {formatPriceCents(product.priceCents)}
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${
                   outOfStock
                     ? 'text-rose-400'
                     : product.stock < 5
@@ -150,7 +157,7 @@ export function ProductDetailPage(): JSX.Element {
                       : 'text-emerald-400'
                 }`}
               >
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {outOfStock ? 'Sin stock disponible' : `${product.stock} unidades en inventario`}
               </span>
             </div>
@@ -159,7 +166,7 @@ export function ProductDetailPage(): JSX.Element {
 
             {product.tags.length > 0 && (
               <div className="mt-6 flex flex-wrap items-center gap-2">
-                <Tag className="h-3.5 w-3.5 text-slate-500" />
+                <Tag className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                 {product.tags.map((tag) => (
                   <span
                     key={tag}
@@ -180,11 +187,11 @@ export function ProductDetailPage(): JSX.Element {
                   disabled={outOfStock || quantity <= 1}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Reducir cantidad"
-                  className="p-3 text-slate-300 hover:text-white disabled:opacity-40"
+                  className="rounded-l-xl p-3 text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-40"
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span className="min-w-[40px] text-center text-sm font-bold text-white">
+                <span className="min-w-[40px] text-center text-sm font-bold text-white tabular-nums">
                   {quantity}
                 </span>
                 <button
@@ -192,9 +199,9 @@ export function ProductDetailPage(): JSX.Element {
                   disabled={outOfStock || quantity >= product.stock}
                   onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
                   aria-label="Aumentar cantidad"
-                  className="p-3 text-slate-300 hover:text-white disabled:opacity-40"
+                  className="rounded-r-xl p-3 text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-40"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
@@ -202,13 +209,13 @@ export function ProductDetailPage(): JSX.Element {
                 type="button"
                 disabled={outOfStock || adding}
                 onClick={() => void handleAddToCart()}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-kovexo-indigo px-6 py-3.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-kovexo-indigo px-6 py-3.5 text-sm font-semibold text-white tabular-nums transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <ShoppingBag className="h-4 w-4" />
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                 {outOfStock
                   ? 'Agotado'
                   : adding
-                    ? 'Añadiendo...'
+                    ? 'Añadiendo…'
                     : `Añadir al carrito · ${formatPriceCents(product.priceCents * quantity)}`}
               </button>
             </div>
@@ -219,8 +226,8 @@ export function ProductDetailPage(): JSX.Element {
       {/* Similar Products ML Section */}
       <section aria-labelledby="similar-ml-heading" className="space-y-4">
         <div className="flex flex-wrap items-center gap-2.5">
-          <Sparkles className="h-5 w-5 text-kovexo-cyan" />
-          <h2 id="similar-ml-heading" className="text-xl font-bold text-white">
+          <Sparkles className="h-5 w-5 text-kovexo-cyan" aria-hidden="true" />
+          <h2 id="similar-ml-heading" className="text-xl font-bold text-balance text-white">
             Productos similares (Motor ML)
           </h2>
           {strategyBadge && (
@@ -237,7 +244,7 @@ export function ProductDetailPage(): JSX.Element {
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="h-72 animate-pulse rounded-xl border border-kovexo-border bg-kovexo-surface/60"
+                className="h-72 rounded-xl border border-kovexo-border bg-kovexo-surface/60 motion-safe:animate-pulse"
               />
             ))}
           </div>

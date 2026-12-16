@@ -34,6 +34,7 @@ export function CartDrawer(): JSX.Element | null {
 
   const [checkingOut, setCheckingOut] = useState(false);
   const [confirmingDemo, setConfirmingDemo] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [pendingDemoOrderId, setPendingDemoOrderId] = useState<string | null>(null);
 
@@ -41,6 +42,7 @@ export function CartDrawer(): JSX.Element | null {
     if (!isOpen) {
       setPendingDemoOrderId(null);
       setCheckoutError(null);
+      setConfirmingClear(false);
       return;
     }
 
@@ -142,38 +144,44 @@ export function CartDrawer(): JSX.Element | null {
       <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-kovexo-border bg-kovexo-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-kovexo-border px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-kovexo-cyan" />
-            <h2 className="text-base font-semibold text-white">Tu Carrito ({cart.totalItems})</h2>
+            <ShoppingBag className="h-5 w-5 text-kovexo-cyan" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-white tabular-nums">
+              Tu Carrito ({cart.totalItems})
+            </h2>
           </div>
           <button
             type="button"
             onClick={closeCart}
             aria-label="Cerrar carrito"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-kovexo-obsidian hover:text-white"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-kovexo-obsidian hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {(error || checkoutError) && (
-          <div className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
             <span>{checkoutError ?? error}</span>
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
           {cart.items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <ShoppingBag className="h-12 w-12 text-slate-700" />
+              <ShoppingBag className="h-12 w-12 text-slate-700" aria-hidden="true" />
               <p className="mt-4 text-sm font-medium text-slate-300">Tu carrito está vacío</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-400">
                 Explora el catálogo y añade tus favoritos de tecnología y setup.
               </p>
               <button
                 type="button"
                 onClick={closeCart}
-                className="mt-5 rounded-lg bg-kovexo-indigo px-4 py-2 text-xs font-semibold text-white hover:brightness-110"
+                className="mt-5 rounded-lg bg-kovexo-indigo px-4 py-2 text-xs font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
               >
                 Explorar catálogo
               </button>
@@ -196,6 +204,9 @@ export function CartDrawer(): JSX.Element | null {
                       <img
                         src={imageUrl}
                         alt={title}
+                        width={72}
+                        height={72}
+                        loading="lazy"
                         className="h-18 w-18 shrink-0 rounded-lg object-cover"
                       />
                     )}
@@ -205,7 +216,7 @@ export function CartDrawer(): JSX.Element | null {
                           <Link
                             to={`/products/${slug}`}
                             onClick={closeCart}
-                            className="line-clamp-1 text-sm font-semibold text-white hover:text-kovexo-cyan"
+                            className="line-clamp-1 rounded-sm text-sm font-semibold text-white transition-colors hover:text-kovexo-cyan focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                           >
                             {title}
                           </Link>
@@ -219,13 +230,13 @@ export function CartDrawer(): JSX.Element | null {
                           disabled={isUpdating}
                           onClick={() => void removeItem(item.productId)}
                           aria-label={`Eliminar ${title}`}
-                          className="text-slate-500 transition hover:text-rose-400"
+                          className="rounded p-0.5 text-slate-400 transition-colors hover:text-rose-400 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
 
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-400 tabular-nums">
                         {formatPriceCents(item.unitPriceCents)} / ud
                       </span>
 
@@ -236,11 +247,11 @@ export function CartDrawer(): JSX.Element | null {
                             disabled={isUpdating}
                             onClick={() => void updateQuantity(item.productId, item.quantity - 1)}
                             aria-label="Disminuir cantidad"
-                            className="p-1.5 text-slate-300 hover:text-white disabled:opacity-40"
+                            className="rounded-l-lg p-1.5 text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-40"
                           >
-                            <Minus className="h-3.5 w-3.5" />
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                          <span className="min-w-[28px] text-center text-xs font-semibold text-white">
+                          <span className="min-w-[28px] text-center text-xs font-semibold text-white tabular-nums">
                             {item.quantity}
                           </span>
                           <button
@@ -248,13 +259,13 @@ export function CartDrawer(): JSX.Element | null {
                             disabled={isUpdating || item.quantity >= maxStock}
                             onClick={() => void updateQuantity(item.productId, item.quantity + 1)}
                             aria-label="Aumentar cantidad"
-                            className="p-1.5 text-slate-300 hover:text-white disabled:opacity-40"
+                            className="rounded-r-lg p-1.5 text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-40"
                           >
-                            <Plus className="h-3.5 w-3.5" />
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
 
-                        <span className="text-sm font-bold text-white">
+                        <span className="text-sm font-bold text-white tabular-nums">
                           {formatPriceCents(lineTotal)}
                         </span>
                       </div>
@@ -270,7 +281,7 @@ export function CartDrawer(): JSX.Element | null {
           <div className="border-t border-kovexo-border bg-kovexo-obsidian/80 p-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-slate-400">Subtotal</span>
-              <span className="text-lg font-bold text-white">
+              <span className="text-lg font-bold text-white tabular-nums">
                 {formatPriceCents(cart.subtotalCents)}
               </span>
             </div>
@@ -278,11 +289,14 @@ export function CartDrawer(): JSX.Element | null {
             {pendingDemoOrderId ? (
               <div className="mt-4 space-y-3 rounded-xl border border-kovexo-cyan/40 bg-kovexo-cyan/10 p-3.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-kovexo-cyan">
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Checkout Demo Integrado (PayPal Sandbox Fallback)
                 </div>
                 <p className="text-xs text-slate-300">
-                  Orden <code className="text-white">{pendingDemoOrderId.slice(0, 12)}…</code>{' '}
+                  Orden{' '}
+                  <code translate="no" className="text-white">
+                    {pendingDemoOrderId.slice(0, 12)}…
+                  </code>{' '}
                   creada en estado <strong>PENDING</strong>. Confirma para ejecutar el flujo
                   idempotente de pago, descuento de stock y telemetría ML.
                 </p>
@@ -291,14 +305,14 @@ export function CartDrawer(): JSX.Element | null {
                     type="button"
                     disabled={confirmingDemo}
                     onClick={() => void handleConfirmPendingDemo()}
-                    className="flex-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                    className="flex-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
                   >
-                    {confirmingDemo ? 'Confirmando pago...' : 'Confirmar Pago Demo'}
+                    {confirmingDemo ? 'Confirmando pago…' : 'Confirmar Pago Demo'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingDemoOrderId(null)}
-                    className="rounded-lg border border-kovexo-border px-3 py-2 text-xs text-slate-300 hover:text-white"
+                    className="rounded-lg border border-kovexo-border px-3 py-2 text-xs text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                   >
                     Cancelar
                   </button>
@@ -310,11 +324,11 @@ export function CartDrawer(): JSX.Element | null {
                   type="button"
                   disabled={checkingOut || confirmingDemo || isUpdating}
                   onClick={() => void handleCheckout()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-kovexo-indigo px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-kovexo-indigo px-4 py-3 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
                 >
-                  <CreditCard className="h-4 w-4" />
+                  <CreditCard className="h-4 w-4" aria-hidden="true" />
                   {checkingOut
-                    ? 'Conectando pasarela...'
+                    ? 'Conectando pasarela…'
                     : user
                       ? 'Finalizar Compra'
                       : 'Inicia sesión para comprar'}
@@ -325,21 +339,47 @@ export function CartDrawer(): JSX.Element | null {
                     type="button"
                     disabled={checkingOut || confirmingDemo || isUpdating}
                     onClick={() => void handleQuickDemoCheckout()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-kovexo-cyan/50 hover:text-kovexo-cyan disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-kovexo-cyan/50 hover:text-kovexo-cyan focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-50"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {confirmingDemo ? 'Confirmando demo...' : 'Simular Pago Demo'}
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    {confirmingDemo ? 'Confirmando demo…' : 'Simular Pago Demo'}
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  disabled={isUpdating}
-                  onClick={() => void clearCart()}
-                  className="w-full rounded-lg py-1.5 text-xs text-slate-400 transition hover:text-rose-300"
-                >
-                  Vaciar carrito
-                </button>
+                {confirmingClear ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs">
+                    <span className="text-rose-200">¿Vaciar todo el carrito?</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isUpdating}
+                        onClick={() => {
+                          setConfirmingClear(false);
+                          void clearCart();
+                        }}
+                        className="rounded bg-rose-500 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-rose-400 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
+                      >
+                        Confirmar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingClear(false)}
+                        className="rounded border border-kovexo-border px-2 py-1 text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => setConfirmingClear(true)}
+                    className="w-full rounded-lg py-1.5 text-xs text-slate-400 transition-colors hover:text-rose-300 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
+                  >
+                    Vaciar carrito
+                  </button>
+                )}
               </div>
             )}
           </div>

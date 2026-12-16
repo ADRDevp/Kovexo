@@ -76,7 +76,7 @@ export function AuthPage(): JSX.Element {
       <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-6 shadow-xl sm:p-8">
         <div className="flex flex-col items-center text-center">
           <KovexoLogo />
-          <h1 className="mt-4 text-xl font-bold text-white">
+          <h1 className="mt-4 text-xl font-bold text-balance text-white">
             {mode === 'login' ? 'Bienvenido de vuelta' : 'Crea tu cuenta en Kovexo'}
           </h1>
           <p className="mt-1 text-xs text-slate-400">
@@ -88,11 +88,12 @@ export function AuthPage(): JSX.Element {
         <div className="mt-6 grid grid-cols-2 rounded-xl border border-kovexo-border bg-kovexo-obsidian p-1 text-xs font-semibold">
           <button
             type="button"
+            aria-pressed={mode === 'login'}
             onClick={() => {
               setMode('login');
               setError(null);
             }}
-            className={`rounded-lg py-2 transition ${
+            className={`rounded-lg py-2 transition-colors focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none ${
               mode === 'login' ? 'bg-kovexo-indigo text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -100,11 +101,12 @@ export function AuthPage(): JSX.Element {
           </button>
           <button
             type="button"
+            aria-pressed={mode === 'register'}
             onClick={() => {
               setMode('register');
               setError(null);
             }}
-            className={`rounded-lg py-2 transition ${
+            className={`rounded-lg py-2 transition-colors focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none ${
               mode === 'register'
                 ? 'bg-kovexo-indigo text-white'
                 : 'text-slate-400 hover:text-white'
@@ -117,9 +119,10 @@ export function AuthPage(): JSX.Element {
         {error && (
           <div
             role="alert"
+            aria-live="polite"
             className="mt-4 flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -132,12 +135,14 @@ export function AuthPage(): JSX.Element {
               </label>
               <input
                 id="auth-name"
+                name="name"
                 type="text"
+                autoComplete="name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Lucía Mendoza"
-                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-kovexo-indigo focus:outline-none"
+                placeholder="Lucía Mendoza…"
+                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
               />
             </div>
           )}
@@ -148,12 +153,15 @@ export function AuthPage(): JSX.Element {
             </label>
             <input
               id="auth-email"
+              name="email"
               type="email"
+              autoComplete="email"
+              spellCheck={false}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@correo.dev"
-              className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-kovexo-indigo focus:outline-none"
+              placeholder="tu@correo.dev…"
+              className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
             />
           </div>
 
@@ -163,28 +171,30 @@ export function AuthPage(): JSX.Element {
             </label>
             <input
               id="auth-password"
+              name="password"
               type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-kovexo-indigo focus:outline-none"
+              placeholder="••••••••…"
+              className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-kovexo-indigo py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+            className="w-full rounded-xl bg-kovexo-indigo py-2.5 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
           >
-            {submitting ? 'Procesando...' : mode === 'login' ? 'Entrar a Kovexo' : 'Registrarme'}
+            {submitting ? 'Procesando…' : mode === 'login' ? 'Entrar a Kovexo' : 'Registrarme'}
           </button>
         </form>
 
         {/* One-Click Demo Access */}
         <div className="mt-6 border-t border-kovexo-border pt-5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-kovexo-cyan">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Acceso Rápido Demo (Evaluación)
           </div>
           <div className="mt-3 grid gap-2.5">
@@ -192,13 +202,15 @@ export function AuthPage(): JSX.Element {
               type="button"
               disabled={submitting}
               onClick={() => void handleDemoLogin('customer1@kovexo.dev', 'Customer123!', '/')}
-              className="flex items-center justify-between rounded-xl border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-left text-xs transition hover:border-kovexo-indigo/60 disabled:opacity-60"
+              className="flex items-center justify-between rounded-xl border border-kovexo-border bg-kovexo-obsidian px-3.5 py-2.5 text-left text-xs transition-colors hover:border-kovexo-indigo/60 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
             >
               <span className="inline-flex items-center gap-2 font-semibold text-slate-200">
-                <UserIcon className="h-4 w-4 text-emerald-400" />
+                <UserIcon className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 Entrar como Cliente Demo
               </span>
-              <span className="text-[11px] text-slate-400">customer1@kovexo.dev</span>
+              <span translate="no" className="text-[11px] text-slate-400">
+                customer1@kovexo.dev
+              </span>
             </button>
           </div>
         </div>

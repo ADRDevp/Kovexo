@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type JSX } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import type {
   AdminMetricsDTO,
   CategoryDTO,
@@ -38,6 +38,8 @@ import {
 } from '../utils/format';
 
 type AdminTab = 'analytics' | 'catalog' | 'orders' | 'ml';
+
+const ADMIN_TABS: readonly AdminTab[] = ['analytics', 'catalog', 'orders', 'ml'];
 
 const ORDER_STATUS_OPTIONS: readonly OrderStatus[] = [
   'PENDING',
@@ -83,7 +85,22 @@ function slugify(input: string): string {
 
 export function AdminDashboardPage(): JSX.Element {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab: AdminTab =
+    tabParam && (ADMIN_TABS as readonly string[]).includes(tabParam)
+      ? (tabParam as AdminTab)
+      : 'analytics';
+
+  const setActiveTab = (tab: AdminTab): void => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'analytics') {
+      next.delete('tab');
+    } else {
+      next.set('tab', tab);
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const [metrics, setMetrics] = useState<AdminMetricsDTO | null>(null);
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -103,10 +120,11 @@ export function AdminDashboardPage(): JSX.Element {
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
-  // Create / Edit Product Modal
+  // Create / Edit Product Modal & Deactivate Confirmation
   const [modalOpen, setModalOpen] = useState(false);
   const [formState, setFormState] = useState<ProductFormState>(EMPTY_FORM);
   const [submittingForm, setSubmittingForm] = useState(false);
+  const [pendingDeactivateProduct, setPendingDeactivateProduct] = useState<ProductDTO | null>(null);
 
   const loadDashboardData = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -149,6 +167,25 @@ export function AdminDashboardPage(): JSX.Element {
     }
   }, [authLoading, isAdmin, loadDashboardData]);
 
+  useEffect(() => {
+    if (!modalOpen && !pendingDeactivateProduct) {
+      return;
+    }
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        if (pendingDeactivateProduct) {
+          setPendingDeactivateProduct(null);
+        } else if (modalOpen) {
+          setModalOpen(false);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, pendingDeactivateProduct]);
+
   if (!authLoading && !user) {
     return <Navigate to="/login?redirect=/admin" replace />;
   }
@@ -157,14 +194,14 @@ export function AdminDashboardPage(): JSX.Element {
     return (
       <div className="mx-auto max-w-lg py-12">
         <div className="rounded-2xl border border-rose-500/40 bg-kovexo-surface p-8 text-center">
-          <ShieldAlert className="mx-auto h-12 w-12 text-rose-400" />
-          <h1 className="mt-4 text-xl font-bold text-white">Acceso restringido</h1>
+          <ShieldAlert className="mx-auto h-12 w-12 text-rose-400" aria-hidden="true" />
+          <h1 className="mt-4 text-xl font-bold text-balance text-white">Acceso restringido</h1>
           <p className="mt-2 text-sm text-slate-400">
-            Esta sección requiere privilegios de administrador (`ADMIN`).
+            Esta sección requiere privilegios de administrador (ADMIN).
           </p>
           <Link
             to="/"
-            className="mt-5 inline-block rounded-xl bg-kovexo-indigo px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-5 inline-block rounded-xl bg-kovexo-indigo px-5 py-2.5 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
           >
             Volver al catálogo
           </Link>
@@ -276,6 +313,7 @@ export function AdminDashboardPage(): JSX.Element {
     setFeedback(null);
     try {
       await catalogApi.deleteProduct(product.id);
+      setPendingDeactivateProduct(null);
       setFeedback({ type: 'ok', text: `Producto "${product.name}" desactivado del catálogo.` });
       await loadDashboardData();
     } catch (err) {
@@ -350,7 +388,9 @@ export function AdminDashboardPage(): JSX.Element {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Panel Administrativo Kovexo</h1>
+          <h1 className="text-2xl font-bold text-balance text-white">
+            Panel Administrativo Kovexo
+          </h1>
           <p className="mt-1 text-sm text-slate-400">
             Analítica de ventas, inventario en tiempo real, gestión de pedidos y monitor ML.
           </p>
@@ -358,9 +398,12 @@ export function AdminDashboardPage(): JSX.Element {
         <button
           type="button"
           onClick={() => void loadDashboardData()}
-          className="inline-flex items-center gap-2 rounded-lg border border-kovexo-border bg-kovexo-surface px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-kovexo-indigo"
+          className="inline-flex items-center gap-2 rounded-lg border border-kovexo-border bg-kovexo-surface px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${loading ? 'motion-safe:animate-spin' : ''}`}
+            aria-hidden="true"
+          />
           Actualizar
         </button>
       </div>
@@ -388,13 +431,13 @@ export function AdminDashboardPage(): JSX.Element {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none ${
                 isActive
                   ? 'bg-kovexo-indigo text-white'
                   : 'border border-kovexo-border bg-kovexo-surface text-slate-300 hover:border-slate-600 hover:text-white'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" aria-hidden="true" />
               {tab.label}
             </button>
           );
@@ -403,7 +446,8 @@ export function AdminDashboardPage(): JSX.Element {
 
       {feedback && (
         <div
-          role="status"
+          role={feedback.type === 'err' ? 'alert' : 'status'}
+          aria-live="polite"
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-medium ${
             feedback.type === 'ok'
               ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
@@ -415,9 +459,9 @@ export function AdminDashboardPage(): JSX.Element {
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="Cerrar notificación"
-            className="text-current opacity-70 hover:opacity-100"
+            className="rounded p-0.5 text-current opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -427,7 +471,7 @@ export function AdminDashboardPage(): JSX.Element {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-2xl border border-kovexo-border bg-kovexo-surface/60"
+              className="h-28 rounded-2xl border border-kovexo-border bg-kovexo-surface/60 motion-safe:animate-pulse"
             />
           ))}
         </div>
@@ -440,21 +484,23 @@ export function AdminDashboardPage(): JSX.Element {
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Ingresos Totales</span>
-                <DollarSign className="h-4 w-4 text-emerald-400" />
+                <DollarSign className="h-4 w-4 text-emerald-400" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-white">
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
                 {formatPriceCents(metrics.totalRevenueCents)}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">Órdenes pagadas / enviadas</p>
+              <p className="mt-1 text-[11px] text-slate-400">Órdenes pagadas / enviadas</p>
             </div>
 
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Órdenes Pagadas</span>
-                <ShoppingCart className="h-4 w-4 text-kovexo-cyan" />
+                <ShoppingCart className="h-4 w-4 text-kovexo-cyan" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-white">{metrics.totalOrders}</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
+                {metrics.totalOrders}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400 tabular-nums">
                 {metrics.totalCustomers} clientes registrados
               </p>
             </div>
@@ -462,12 +508,12 @@ export function AdminDashboardPage(): JSX.Element {
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Ticket Promedio</span>
-                <BarChart3 className="h-4 w-4 text-kovexo-indigo" />
+                <BarChart3 className="h-4 w-4 text-kovexo-indigo" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-white">
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
                 {formatPriceCents(metrics.averageOrderValueCents)}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-slate-400 tabular-nums">
                 Conversión estimada: {(metrics.conversionRate * 100).toFixed(1)}%
               </p>
             </div>
@@ -475,10 +521,12 @@ export function AdminDashboardPage(): JSX.Element {
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Alertas Stock Bajo (&lt; 5)</span>
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
+                <AlertTriangle className="h-4 w-4 text-amber-400" aria-hidden="true" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-white">{metrics.lowStockProducts}</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
+                {metrics.lowStockProducts}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400 tabular-nums">
                 De {metrics.activeProducts} productos activos
               </p>
             </div>
@@ -488,14 +536,14 @@ export function AdminDashboardPage(): JSX.Element {
           <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-white">
+                <h2 className="text-base font-bold text-balance text-white">
                   Ingresos Diarios (Últimos 14 días)
                 </h2>
                 <p className="text-xs text-slate-400">
                   Distribución diaria de facturación en órdenes confirmadas
                 </p>
               </div>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-400 tabular-nums">
                 Máximo diario: {formatPriceCents(maxDayRevenue)}
               </span>
             </div>
@@ -509,21 +557,23 @@ export function AdminDashboardPage(): JSX.Element {
                 return (
                   <div
                     key={point.date}
-                    className="group relative flex h-full flex-1 flex-col items-center justify-end"
+                    tabIndex={0}
+                    aria-label={`${formatShortDate(point.date)}: ${formatPriceCents(point.revenueCents)} (${point.ordersCount} pedidos)`}
+                    className="group relative flex h-full flex-1 flex-col items-center justify-end rounded-md focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                   >
-                    <div className="pointer-events-none absolute -top-11 z-10 hidden whitespace-nowrap rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2.5 py-1 text-[11px] text-white shadow-lg group-hover:block">
+                    <div className="pointer-events-none absolute -top-11 z-10 hidden whitespace-nowrap rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2.5 py-1 text-[11px] text-white tabular-nums shadow-lg group-hover:block group-focus:block">
                       <strong>{formatPriceCents(point.revenueCents)}</strong> ({point.ordersCount}{' '}
                       ped.)
                     </div>
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className={`w-full rounded-t-md transition ${
+                      className={`w-full rounded-t-md transition-[filter] ${
                         point.revenueCents > 0
-                          ? 'bg-gradient-to-t from-kovexo-indigo to-kovexo-cyan group-hover:brightness-115'
+                          ? 'bg-gradient-to-t from-kovexo-indigo to-kovexo-cyan group-hover:brightness-115 group-focus:brightness-115'
                           : 'bg-kovexo-border/60'
                       }`}
                     />
-                    <span className="mt-2 text-[10px] text-slate-500">
+                    <span className="mt-2 text-[10px] text-slate-400 tabular-nums">
                       {formatShortDate(point.date)}
                     </span>
                   </div>
@@ -536,8 +586,10 @@ export function AdminDashboardPage(): JSX.Element {
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-white">Productos con Stock Bajo (&lt; 5)</h3>
+                <AlertTriangle className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <h3 className="text-sm font-bold text-balance text-white">
+                  Productos con Stock Bajo (&lt; 5)
+                </h3>
               </div>
               {metrics.lowStockItems.length === 0 ? (
                 <p className="mt-4 text-xs text-slate-400">
@@ -552,13 +604,13 @@ export function AdminDashboardPage(): JSX.Element {
                     >
                       <span className="font-medium text-slate-200">{item.name}</span>
                       <div className="flex items-center gap-3">
-                        <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-semibold text-amber-300">
+                        <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-semibold text-amber-300 tabular-nums">
                           {item.stock} uds
                         </span>
                         <button
                           type="button"
                           onClick={() => setActiveTab('catalog')}
-                          className="text-kovexo-cyan hover:underline"
+                          className="rounded px-1 py-0.5 text-kovexo-cyan hover:underline focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                         >
                           Reponer
                         </button>
@@ -570,7 +622,9 @@ export function AdminDashboardPage(): JSX.Element {
             </div>
 
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <h3 className="text-sm font-bold text-white">Top Productos por Ingresos</h3>
+              <h3 className="text-sm font-bold text-balance text-white">
+                Top Productos por Ingresos
+              </h3>
               <ul className="mt-4 divide-y divide-kovexo-border/60">
                 {metrics.topProducts.map((tp) => (
                   <li
@@ -579,9 +633,11 @@ export function AdminDashboardPage(): JSX.Element {
                   >
                     <div>
                       <p className="font-medium text-slate-200">{tp.name}</p>
-                      <p className="text-[11px] text-slate-500">{tp.unitsSold} unidades vendidas</p>
+                      <p className="text-[11px] text-slate-400 tabular-nums">
+                        {tp.unitsSold} unidades vendidas
+                      </p>
                     </div>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-white tabular-nums">
                       {formatPriceCents(tp.revenueCents)}
                     </span>
                   </li>
@@ -596,15 +652,15 @@ export function AdminDashboardPage(): JSX.Element {
       {activeTab === 'catalog' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-bold text-white">
+            <h2 className="text-base font-bold text-white tabular-nums">
               Productos Activos ({products.length})
             </h2>
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-kovexo-indigo px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-kovexo-indigo px-4 py-2 text-xs font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Nuevo Producto
             </button>
           </div>
@@ -635,18 +691,26 @@ export function AdminDashboardPage(): JSX.Element {
                           <img
                             src={product.imageUrl}
                             alt={product.name}
-                            className="h-10 w-10 rounded-lg object-cover"
+                            width={40}
+                            height={40}
+                            loading="lazy"
+                            className="h-10 w-10 shrink-0 rounded-lg object-cover"
                           />
                           <div>
                             <p className="font-semibold text-white">{product.name}</p>
-                            <p className="text-[11px] text-slate-500">{product.slug}</p>
+                            <p translate="no" className="text-[11px] text-slate-400">
+                              {product.slug}
+                            </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-slate-300">{product.category?.name ?? '—'}</td>
                       <td className="px-4 py-3">
                         <input
+                          name={`price-${product.id}`}
                           type="number"
+                          inputMode="decimal"
+                          autoComplete="off"
                           step="0.01"
                           min="0"
                           aria-label={`Precio de ${product.name}`}
@@ -657,12 +721,15 @@ export function AdminDashboardPage(): JSX.Element {
                               [product.id]: { ...draft, priceEur: e.target.value },
                             }))
                           }
-                          className="w-24 rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2 py-1 text-white focus:border-kovexo-indigo focus:outline-none"
+                          className="w-24 rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2 py-1 text-white tabular-nums transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                         />
                       </td>
                       <td className="px-4 py-3">
                         <input
+                          name={`stock-${product.id}`}
                           type="number"
+                          inputMode="numeric"
+                          autoComplete="off"
                           min="0"
                           aria-label={`Stock de ${product.name}`}
                           value={draft.stock}
@@ -672,7 +739,7 @@ export function AdminDashboardPage(): JSX.Element {
                               [product.id]: { ...draft, stock: e.target.value },
                             }))
                           }
-                          className="w-20 rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2 py-1 text-white focus:border-kovexo-indigo focus:outline-none"
+                          className="w-20 rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2 py-1 text-white tabular-nums transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                         />
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -681,7 +748,7 @@ export function AdminDashboardPage(): JSX.Element {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleQuickSave(product.id)}
-                            className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50"
+                            className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-50"
                           >
                             Guardar
                           </button>
@@ -689,18 +756,20 @@ export function AdminDashboardPage(): JSX.Element {
                             type="button"
                             onClick={() => openEditModal(product)}
                             title="Editar detalles completos"
-                            className="rounded-lg border border-kovexo-border p-1.5 text-slate-300 hover:border-kovexo-indigo hover:text-white"
+                            aria-label={`Editar ${product.name}`}
+                            className="rounded-lg border border-kovexo-border p-1.5 text-slate-300 transition-colors hover:border-kovexo-indigo hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
+                            <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => void handleDeactivateProduct(product)}
+                            onClick={() => setPendingDeactivateProduct(product)}
                             title="Desactivar producto"
-                            className="rounded-lg border border-kovexo-border p-1.5 text-slate-400 hover:border-rose-500/60 hover:text-rose-400"
+                            aria-label={`Desactivar ${product.name}`}
+                            className="rounded-lg border border-kovexo-border p-1.5 text-slate-400 transition-colors hover:border-rose-500/60 hover:text-rose-400 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-50"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -731,13 +800,15 @@ export function AdminDashboardPage(): JSX.Element {
                 const badge = getOrderStatusBadge(order.status);
                 return (
                   <tr key={order.id} className="hover:bg-kovexo-obsidian/40">
-                    <td className="px-4 py-3 font-mono text-slate-200">{order.id.slice(0, 12)}</td>
+                    <td translate="no" className="px-4 py-3 font-mono text-slate-200">
+                      {order.id.slice(0, 12)}
+                    </td>
                     <td className="px-4 py-3 text-slate-400">{formatDateTime(order.createdAt)}</td>
-                    <td className="px-4 py-3 text-slate-300">
+                    <td className="px-4 py-3 text-slate-300 tabular-nums">
                       {order.items.reduce((acc, item) => acc + item.quantity, 0)} uds (
                       {order.items.length} ref.)
                     </td>
-                    <td className="px-4 py-3 font-bold text-white">
+                    <td className="px-4 py-3 font-bold text-white tabular-nums">
                       {formatPriceCents(order.totalCents)}
                     </td>
                     <td className="px-4 py-3">
@@ -748,13 +819,14 @@ export function AdminDashboardPage(): JSX.Element {
                           {badge.label}
                         </span>
                         <select
+                          name={`order-status-${order.id}`}
                           aria-label={`Estado orden ${order.id}`}
                           value={order.status}
                           disabled={updatingOrderId === order.id}
                           onChange={(e) =>
                             void handleOrderStatusChange(order.id, e.target.value as OrderStatus)
                           }
-                          className="rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2 py-1 text-xs text-white focus:border-kovexo-indigo focus:outline-none"
+                          className="rounded-lg border border-kovexo-border bg-kovexo-obsidian px-2 py-1 text-xs text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                         >
                           {ORDER_STATUS_OPTIONS.map((statusOption) => (
                             <option key={statusOption} value={statusOption}>
@@ -778,8 +850,8 @@ export function AdminDashboardPage(): JSX.Element {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-kovexo-indigo/40 bg-gradient-to-br from-kovexo-surface via-kovexo-obsidian to-kovexo-surface p-6">
             <div>
               <div className="flex items-center gap-2">
-                <Cpu className="h-5 w-5 text-kovexo-cyan" />
-                <h2 className="text-lg font-bold text-white">
+                <Cpu className="h-5 w-5 text-kovexo-cyan" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-balance text-white">
                   Motor Híbrido de Recomendaciones (FastAPI + scikit-learn)
                 </h2>
               </div>
@@ -799,7 +871,7 @@ export function AdminDashboardPage(): JSX.Element {
                   {mlStatus?.status === 'ok' ? 'En línea' : (mlStatus?.status ?? 'Sin verificar')}
                 </span>
                 {(mlTrainMetrics?.modelVersion || mlStatus?.modelVersion) && (
-                  <span className="rounded-full border border-kovexo-border bg-kovexo-obsidian px-2.5 py-0.5 text-slate-300">
+                  <span className="rounded-full border border-kovexo-border bg-kovexo-obsidian px-2.5 py-0.5 text-slate-300 tabular-nums">
                     Versión {mlTrainMetrics?.modelVersion ?? mlStatus?.modelVersion}
                   </span>
                 )}
@@ -810,48 +882,49 @@ export function AdminDashboardPage(): JSX.Element {
               type="button"
               disabled={retraining}
               onClick={() => void handleRetrainMl()}
-              className="inline-flex items-center gap-2 rounded-xl bg-kovexo-indigo px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-kovexo-indigo px-5 py-3 text-sm font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
             >
-              <RefreshCw className={`h-4 w-4 ${retraining ? 'animate-spin' : ''}`} />
-              {retraining ? 'Reentrenando modelo...' : 'Reentrenar Modelo ML Ahora'}
+              <RefreshCw
+                className={`h-4 w-4 ${retraining ? 'motion-safe:animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              {retraining ? 'Reentrenando modelo…' : 'Reentrenar Modelo ML Ahora'}
             </button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <span className="text-xs text-slate-400">Productos Indexados (`numProducts`)</span>
-              <p className="mt-2 text-2xl font-bold text-white">
+              <span className="text-xs text-slate-400">Productos indexados</span>
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
                 {mlTrainMetrics?.numProducts ?? mlStatus?.numProducts ?? '—'}
               </p>
             </div>
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <span className="text-xs text-slate-400">Interacciones (`numInteractions`)</span>
-              <p className="mt-2 text-2xl font-bold text-white">
+              <span className="text-xs text-slate-400">Interacciones registradas</span>
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
                 {mlTrainMetrics?.numInteractions ?? mlStatus?.numInteractions ?? '—'}
               </p>
             </div>
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <span className="text-xs text-slate-400">Usuarios en Matriz (`numUsers`)</span>
-              <p className="mt-2 text-2xl font-bold text-white">
+              <span className="text-xs text-slate-400">Usuarios en matriz</span>
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
                 {mlTrainMetrics?.numUsers ?? '—'}
               </p>
             </div>
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <span className="text-xs text-slate-400">
-                Dispersión de Matriz (`matrixSparsity`)
-              </span>
-              <p className="mt-2 text-2xl font-bold text-kovexo-cyan">
+              <span className="text-xs text-slate-400">Dispersión de matriz</span>
+              <p className="mt-2 text-2xl font-bold text-kovexo-cyan tabular-nums">
                 {mlTrainMetrics ? `${(mlTrainMetrics.matrixSparsity * 100).toFixed(2)}%` : '—'}
               </p>
             </div>
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <span className="text-xs text-slate-400">Duración Entrenamiento</span>
-              <p className="mt-2 text-2xl font-bold text-white">
+              <span className="text-xs text-slate-400">Duración de entrenamiento</span>
+              <p className="mt-2 text-2xl font-bold text-white tabular-nums">
                 {mlTrainMetrics ? `${mlTrainMetrics.trainingDurationMs} ms` : '—'}
               </p>
             </div>
             <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-5">
-              <span className="text-xs text-slate-400">Último Entrenamiento (`trainedAt`)</span>
+              <span className="text-xs text-slate-400">Último entrenamiento</span>
               <p className="mt-2 text-sm font-semibold text-white">
                 {mlTrainMetrics?.trainedAt
                   ? formatDateTime(mlTrainMetrics.trainedAt)
@@ -864,6 +937,60 @@ export function AdminDashboardPage(): JSX.Element {
         </div>
       )}
 
+      {/* Deactivate Product Confirmation Modal */}
+      {pendingDeactivateProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar desactivación de producto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPendingDeactivateProduct(null);
+          }}
+        >
+          <div className="w-full max-w-md overscroll-contain rounded-2xl border border-kovexo-border bg-kovexo-surface p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-rose-300">
+                <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <h3 className="text-base font-bold text-white">Desactivar producto</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingDeactivateProduct(null)}
+                aria-label="Cerrar confirmación"
+                className="rounded-lg p-1 text-slate-400 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="mt-3 text-sm text-slate-300">
+              ¿Seguro que deseas desactivar{' '}
+              <strong className="text-white">{pendingDeactivateProduct.name}</strong>? Dejará de
+              aparecer en el catálogo público.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeactivateProduct(null)}
+                className="rounded-lg border border-kovexo-border px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={savingProductId === pendingDeactivateProduct.id}
+                onClick={() => void handleDeactivateProduct(pendingDeactivateProduct)}
+                className="rounded-lg bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-400 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
+              >
+                {savingProductId === pendingDeactivateProduct.id
+                  ? 'Desactivando…'
+                  : 'Confirmar desactivación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Create / Edit Product Modal */}
       {modalOpen && (
         <div
@@ -871,8 +998,11 @@ export function AdminDashboardPage(): JSX.Element {
           role="dialog"
           aria-modal="true"
           aria-label={formState.id ? 'Editar producto' : 'Crear nuevo producto'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
         >
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-kovexo-border bg-kovexo-surface p-6 shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-kovexo-border bg-kovexo-surface p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-kovexo-border pb-3">
               <h3 className="text-base font-bold text-white">
                 {formState.id ? 'Editar Producto' : 'Crear Nuevo Producto'}
@@ -881,17 +1011,22 @@ export function AdminDashboardPage(): JSX.Element {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Cerrar modal"
-                className="text-slate-400 hover:text-white"
+                className="rounded-lg p-1 text-slate-400 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={(e) => void handleSaveModal(e)} className="mt-4 space-y-3.5 text-xs">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-slate-300">Nombre</label>
+                  <label htmlFor="product-name" className="block text-slate-300">
+                    Nombre
+                  </label>
                   <input
+                    id="product-name"
+                    name="name"
+                    autoComplete="off"
                     required
                     value={formState.name}
                     onChange={(e) => {
@@ -902,23 +1037,33 @@ export function AdminDashboardPage(): JSX.Element {
                         slug: prev.id ? prev.slug : slugify(nextName),
                       }));
                     }}
-                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300">Slug</label>
+                  <label htmlFor="product-slug" className="block text-slate-300">
+                    Slug
+                  </label>
                   <input
+                    id="product-slug"
+                    name="slug"
+                    autoComplete="off"
+                    spellCheck={false}
                     required
                     value={formState.slug}
                     onChange={(e) => setFormState((prev) => ({ ...prev, slug: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-300">Descripción</label>
+                <label htmlFor="product-description" className="block text-slate-300">
+                  Descripción
+                </label>
                 <textarea
+                  id="product-description"
+                  name="description"
                   required
                   rows={3}
                   minLength={10}
@@ -926,15 +1071,21 @@ export function AdminDashboardPage(): JSX.Element {
                   onChange={(e) =>
                     setFormState((prev) => ({ ...prev, description: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-slate-300">Precio (€)</label>
+                  <label htmlFor="product-price" className="block text-slate-300">
+                    Precio (€)
+                  </label>
                   <input
+                    id="product-price"
+                    name="priceEur"
                     type="number"
+                    inputMode="decimal"
+                    autoComplete="off"
                     step="0.01"
                     min="0.01"
                     required
@@ -942,29 +1093,39 @@ export function AdminDashboardPage(): JSX.Element {
                     onChange={(e) =>
                       setFormState((prev) => ({ ...prev, priceEur: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white tabular-nums transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300">Stock</label>
+                  <label htmlFor="product-stock" className="block text-slate-300">
+                    Stock
+                  </label>
                   <input
+                    id="product-stock"
+                    name="stock"
                     type="number"
+                    inputMode="numeric"
+                    autoComplete="off"
                     min="0"
                     required
                     value={formState.stock}
                     onChange={(e) => setFormState((prev) => ({ ...prev, stock: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white tabular-nums transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300">Categoría</label>
+                  <label htmlFor="product-category" className="block text-slate-300">
+                    Categoría
+                  </label>
                   <select
+                    id="product-category"
+                    name="categoryId"
                     required
                     value={formState.categoryId}
                     onChange={(e) =>
                       setFormState((prev) => ({ ...prev, categoryId: e.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                   >
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -976,22 +1137,33 @@ export function AdminDashboardPage(): JSX.Element {
               </div>
 
               <div>
-                <label className="block text-slate-300">URL de imagen</label>
+                <label htmlFor="product-image" className="block text-slate-300">
+                  URL de imagen
+                </label>
                 <input
+                  id="product-image"
+                  name="imageUrl"
                   type="url"
+                  autoComplete="off"
+                  spellCheck={false}
                   required
                   value={formState.imageUrl}
                   onChange={(e) => setFormState((prev) => ({ ...prev, imageUrl: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300">Etiquetas (separadas por coma)</label>
+                <label htmlFor="product-tags" className="block text-slate-300">
+                  Etiquetas (separadas por coma)
+                </label>
                 <input
+                  id="product-tags"
+                  name="tags"
+                  autoComplete="off"
                   value={formState.tags}
                   onChange={(e) => setFormState((prev) => ({ ...prev, tags: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white focus:border-kovexo-indigo focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-2 text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
                 />
               </div>
 
@@ -999,17 +1171,17 @@ export function AdminDashboardPage(): JSX.Element {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-kovexo-border px-4 py-2 text-slate-300 hover:text-white"
+                  className="rounded-lg border border-kovexo-border px-4 py-2 text-slate-300 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submittingForm}
-                  className="rounded-lg bg-kovexo-indigo px-5 py-2 font-semibold text-white hover:brightness-110 disabled:opacity-60"
+                  className="rounded-lg bg-kovexo-indigo px-5 py-2 font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:opacity-60"
                 >
                   {submittingForm
-                    ? 'Guardando...'
+                    ? 'Guardando…'
                     : formState.id
                       ? 'Guardar Cambios'
                       : 'Crear Producto'}

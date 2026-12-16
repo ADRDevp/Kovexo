@@ -25,7 +25,7 @@ export function KovexoLogo({ className = '' }: KovexoLogoProps): JSX.Element {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="text-lg font-bold tracking-tight text-white">
+      <span translate="no" className="text-lg font-bold tracking-tight text-white">
         Kov<span className="text-kovexo-cyan">exo</span>
       </span>
     </div>

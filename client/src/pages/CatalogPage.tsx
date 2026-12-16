@@ -21,8 +21,8 @@ export function CatalogPage(): JSX.Element {
   const sort = (searchParams.get('sort') as ProductSort | null) ?? 'newest';
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
 
-  const [minPriceEur, setMinPriceEur] = useState(searchParams.get('minEur') ?? '');
-  const [maxPriceEur, setMaxPriceEur] = useState(searchParams.get('maxEur') ?? '');
+  const minPriceEur = searchParams.get('minEur') ?? '';
+  const maxPriceEur = searchParams.get('maxEur') ?? '';
 
   const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -126,8 +126,6 @@ export function CatalogPage(): JSX.Element {
   };
 
   const resetFilters = (): void => {
-    setMinPriceEur('');
-    setMaxPriceEur('');
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
@@ -145,10 +143,10 @@ export function CatalogPage(): JSX.Element {
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-kovexo-indigo/40 bg-kovexo-indigo/10 px-3 py-1 text-xs font-medium text-kovexo-cyan">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Kovexo Storefront · Recomendaciones Híbridas en Tiempo Real
             </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-balance text-white sm:text-4xl">
               Audio, Setup y Movilidad curados para tu flujo diario.
             </h1>
             <p className="mt-2.5 text-sm text-slate-400 sm:text-base">
@@ -159,12 +157,14 @@ export function CatalogPage(): JSX.Element {
           </div>
           <div className="flex flex-wrap gap-3 text-xs text-slate-300">
             <div className="rounded-xl border border-kovexo-border bg-kovexo-obsidian/70 px-4 py-2.5">
-              <span className="block text-slate-500">Catálogo activo</span>
-              <span className="font-semibold text-white">{pagination.total} productos</span>
+              <span className="block text-slate-400">Catálogo activo</span>
+              <span className="font-semibold text-white tabular-nums">
+                {pagination.total} productos
+              </span>
             </div>
             <div className="rounded-xl border border-kovexo-border bg-kovexo-obsidian/70 px-4 py-2.5">
-              <span className="block text-slate-500">Envío Express</span>
-              <span className="font-semibold text-kovexo-cyan">24/48h asegurado</span>
+              <span className="block text-slate-400">Envío Express</span>
+              <span className="font-semibold text-kovexo-cyan tabular-nums">24/48h asegurado</span>
             </div>
           </div>
         </div>
@@ -174,8 +174,8 @@ export function CatalogPage(): JSX.Element {
       <section aria-labelledby="ml-for-you-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <Sparkles className="h-5 w-5 text-kovexo-cyan" />
-            <h2 id="ml-for-you-heading" className="text-xl font-bold text-white">
+            <Sparkles className="h-5 w-5 text-kovexo-cyan" aria-hidden="true" />
+            <h2 id="ml-for-you-heading" className="text-xl font-bold text-balance text-white">
               Recomendado para ti
             </h2>
             {strategyBadge && (
@@ -188,7 +188,9 @@ export function CatalogPage(): JSX.Element {
             )}
           </div>
           {recommendations && (
-            <span className="text-xs text-slate-500">Motor v{recommendations.modelVersion}</span>
+            <span className="text-xs text-slate-400 tabular-nums">
+              Motor v{recommendations.modelVersion}
+            </span>
           )}
         </div>
 
@@ -197,7 +199,7 @@ export function CatalogPage(): JSX.Element {
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="h-72 animate-pulse rounded-xl border border-kovexo-border bg-kovexo-surface/60"
+                className="h-72 rounded-xl border border-kovexo-border bg-kovexo-surface/60 motion-safe:animate-pulse"
               />
             ))}
           </div>
@@ -222,12 +224,12 @@ export function CatalogPage(): JSX.Element {
       </section>
 
       {/* Filter Bar & Full Catalog */}
-      <section id="catalogo" aria-labelledby="catalog-heading" className="space-y-6">
+      <section id="catalogo" aria-labelledby="catalog-heading" className="scroll-mt-24 space-y-6">
         <div className="rounded-2xl border border-kovexo-border bg-kovexo-surface p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-kovexo-cyan" />
-              <h2 id="catalog-heading" className="text-lg font-bold text-white">
+              <SlidersHorizontal className="h-4 w-4 text-kovexo-cyan" aria-hidden="true" />
+              <h2 id="catalog-heading" className="text-lg font-bold text-balance text-white">
                 Explorar Catálogo
               </h2>
               {search && (
@@ -241,9 +243,9 @@ export function CatalogPage(): JSX.Element {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-400 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Limpiar filtros
               </button>
             )}
@@ -257,8 +259,9 @@ export function CatalogPage(): JSX.Element {
           >
             <button
               type="button"
+              aria-pressed={selectedCategory === ''}
               onClick={() => updateParam('category', '')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none ${
                 selectedCategory === ''
                   ? 'bg-kovexo-indigo text-white'
                   : 'border border-kovexo-border bg-kovexo-obsidian text-slate-300 hover:border-slate-600 hover:text-white'
@@ -270,8 +273,9 @@ export function CatalogPage(): JSX.Element {
               <button
                 key={cat.id}
                 type="button"
+                aria-pressed={selectedCategory === cat.slug}
                 onClick={() => updateParam('category', cat.slug)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none ${
                   selectedCategory === cat.slug
                     ? 'bg-kovexo-indigo text-white'
                     : 'border border-kovexo-border bg-kovexo-obsidian text-slate-300 hover:border-slate-600 hover:text-white'
@@ -290,12 +294,15 @@ export function CatalogPage(): JSX.Element {
               </label>
               <input
                 id="filter-min-price"
+                name="minPrice"
                 type="number"
+                inputMode="decimal"
+                autoComplete="off"
                 min={0}
-                placeholder="0"
+                placeholder="0…"
                 value={minPriceEur}
-                onChange={(e) => setMinPriceEur(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-1.5 text-sm text-white placeholder-slate-600 focus:border-kovexo-indigo focus:outline-none"
+                onChange={(e) => updateParam('minEur', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-1.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
               />
             </div>
 
@@ -305,12 +312,15 @@ export function CatalogPage(): JSX.Element {
               </label>
               <input
                 id="filter-max-price"
+                name="maxPrice"
                 type="number"
+                inputMode="decimal"
+                autoComplete="off"
                 min={0}
-                placeholder="1000"
+                placeholder="1000…"
                 value={maxPriceEur}
-                onChange={(e) => setMaxPriceEur(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-1.5 text-sm text-white placeholder-slate-600 focus:border-kovexo-indigo focus:outline-none"
+                onChange={(e) => updateParam('maxEur', e.target.value)}
+                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-1.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
               />
             </div>
 
@@ -320,9 +330,10 @@ export function CatalogPage(): JSX.Element {
               </label>
               <select
                 id="filter-sort"
+                name="sort"
                 value={sort}
                 onChange={(e) => updateParam('sort', e.target.value)}
-                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-1.5 text-sm text-white focus:border-kovexo-indigo focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-kovexo-border bg-kovexo-obsidian px-3 py-1.5 text-sm text-white transition-colors focus:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-indigo focus-visible:outline-none"
               >
                 <option value="newest">Más recientes</option>
                 <option value="price_asc">Precio: menor a mayor</option>
@@ -334,7 +345,11 @@ export function CatalogPage(): JSX.Element {
 
         {/* Product Grid */}
         {productsError ? (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-6 text-center text-sm text-rose-200">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-6 text-center text-sm text-rose-200"
+          >
             {productsError}
           </div>
         ) : loadingProducts ? (
@@ -342,7 +357,7 @@ export function CatalogPage(): JSX.Element {
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="h-80 animate-pulse rounded-xl border border-kovexo-border bg-kovexo-surface/60"
+                className="h-80 rounded-xl border border-kovexo-border bg-kovexo-surface/60 motion-safe:animate-pulse"
               />
             ))}
           </div>
@@ -354,7 +369,7 @@ export function CatalogPage(): JSX.Element {
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-4 rounded-lg bg-kovexo-indigo px-4 py-2 text-xs font-semibold text-white hover:brightness-110"
+              className="mt-4 rounded-lg bg-kovexo-indigo px-4 py-2 text-xs font-semibold text-white transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none"
             >
               Ver todo el catálogo
             </button>
@@ -373,12 +388,12 @@ export function CatalogPage(): JSX.Element {
                   type="button"
                   disabled={pagination.page <= 1}
                   onClick={() => updateParam('page', String(pagination.page - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-kovexo-indigo disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   Anterior
                 </button>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-400 tabular-nums">
                   Página <strong className="text-white">{pagination.page}</strong> de{' '}
                   <strong className="text-white">{pagination.totalPages}</strong>
                 </span>
@@ -386,10 +401,10 @@ export function CatalogPage(): JSX.Element {
                   type="button"
                   disabled={pagination.page >= pagination.totalPages}
                   onClick={() => updateParam('page', String(pagination.page + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-kovexo-indigo disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-kovexo-border bg-kovexo-surface px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-kovexo-indigo focus-visible:ring-2 focus-visible:ring-kovexo-cyan focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Siguiente
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             )}
